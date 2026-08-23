@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import { api } from "../api/http";
 import type { Order } from "../types";
 import { formatPrice } from "../utils/format";
@@ -25,6 +25,7 @@ const DOT: Record<Order["status"], string> = {
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<Order["status"] | "">("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +43,24 @@ export default function AdminOrders() {
     return c;
   }, [orders]);
 
-  const visible = filter ? orders.filter((o) => o.status === filter) : orders;
+  const visible = useMemo(() => {
+    const byStatus = filter ? orders.filter((o) => o.status === filter) : orders;
+
+    const q = search.trim().toLowerCase();
+    if (!q) return byStatus;
+
+    const qDigits = search.replace(/\D/g, "");
+
+    return byStatus.filter((o) => {
+      const ref = o._id.slice(-8).toLowerCase();
+      const nameMatch = o.customerName.toLowerCase().includes(q);
+      const cityMatch = o.city.toLowerCase().includes(q);
+      const refMatch = ref.includes(q);
+      const phoneMatch =
+        qDigits.length > 0 && o.phone.replace(/\D/g, "").includes(qDigits);
+      return nameMatch || cityMatch || refMatch || phoneMatch;
+    });
+  }, [orders, filter, search]);
 
   const updateStatus = async (id: string, status: Order["status"]) => {
     const prev = orders;
@@ -60,6 +78,29 @@ export default function AdminOrders() {
       <h1 className="text-3xl md:text-4xl font-extrabold">
         Commandes <span className="text-outline">{orders.length}</span>
       </h1>
+
+      {/* Recherche */}
+      <div className="mt-6 relative max-w-md">
+        <Search
+          size={16}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"
+        />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Rechercher : nom, téléphone, ville, N° commande..."
+          className="w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-9 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-orange-500/40"
+        />
+        {search && (
+          <button
+            onClick={() => setSearch("")}
+            aria-label="Effacer la recherche"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition"
+          >
+            <X size={15} />
+          </button>
+        )}
+      </div>
 
       {/* Pipeline de statuts */}
       <div className="mt-6 flex flex-wrap gap-2">
@@ -98,7 +139,9 @@ export default function AdminOrders() {
         <div className="mt-6 space-y-3">
           {visible.length === 0 && (
             <div className="text-gray-500 text-sm py-10 text-center border border-dashed border-white/10 rounded-3xl">
-              Aucune commande{filter ? ` « ${STATUS_LABELS[filter]} »` : ""}.
+              Aucune commande
+              {filter ? ` « ${STATUS_LABELS[filter]} »` : ""}
+              {search ? ` pour « ${search} »` : ""}.
             </div>
           )}
 
@@ -115,7 +158,10 @@ export default function AdminOrders() {
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{o.customerName}</div>
                   <div className="text-xs text-gray-500 truncate">
-                    {o.phone} · {o.city}
+                    <span className="font-mono">
+                      #{o._id.slice(-8).toUpperCase()}
+                    </span>{" "}
+                    · {o.phone} · {o.city}
                     {o.createdAt &&
                       ` · ${new Date(o.createdAt).toLocaleDateString("fr-FR")}`}
                   </div>

@@ -1,204 +1,228 @@
-# 🚀 GayeTech Store — Guide de déploiement sur VPS
+# 🚀 GayeTech Store — Guide de déploiement
 
-Ce document décrit tout le processus de conteneurisation et de déploiement du site en production, pour pouvoir le refaire ou le dépanner à tout moment.
+Ce document décrit l'infrastructure **réellement utilisée en production**
+aujourd'hui : Vercel + Render + MongoDB Atlas + Cloudinary. Une alternative
+auto-hébergée (Docker sur VPS) reste disponible plus bas — les fichiers
+`Dockerfile`/`docker-compose.yml` sont toujours dans le repo.
 
 ---
 
 ## 1. Architecture
 
-Trois conteneurs orchestrés par Docker Compose. **Un seul port est exposé au monde : le 80** (nginx). MongoDB et l'API ne sont joignables que depuis le réseau interne Docker.
+Quatre services séparés, chacun sur sa propre plateforme gratuite (au démarrage) :
 
 ```
-                        Internet
-                           │
-                     ┌─────▼─────┐  port 80
-                     │    web    │  nginx : sert le site (React buildé)
-                     │  (nginx)  │  + proxy /api et /uploads → api
-                     └─────┬─────┘
-                           │ réseau interne docker
-                     ┌─────▼─────┐
-                     │    api    │  Node/Express (TypeScript compilé)
-                     │ (node:20) │  volume : uploads_data (images produits)
-                     └─────┬─────┘
-                           │
-                     ┌─────▼─────┐
-                     │   mongo   │  MongoDB 7
-                     │           │  volume : mongo_data (la base)
-                     └───────────┘
+                          Internet
+                             │
+              ┌──────────────┼──────────────┐
+              ▼                              ▼
+       ┌─────────────┐               ┌──────────────┐
+       │   VERCEL    │  HTTPS        │    RENDER    │
+       │  client/    │──────────────▶│   server/    │
+       │ React (Vite)│  appels /api  │ Node/Express │
+       └─────────────┘               └──────┬───────┘
+                                             │
+                        ┌────────────────────┼────────────────────┐
+                        ▼                                          ▼
+                ┌───────────────┐                        ┌──────────────────┐
+                │ MONGODB ATLAS │                        │    CLOUDINARY     │
+                │  base "electroshop" │                  │ photos produits    │
+                └───────────────┘                        └──────────────────┘
 ```
 
-Pourquoi ce montage : le front appelle l'API **sur la même origine** (`/api/...`), donc pas de problème CORS, pas d'URL d'API à configurer côté navigateur, et un seul domaine à gérer.
+Contrairement au montage Docker (une seule origine), ici le client et l'API
+sont sur des **domaines différents** → obligatoire de configurer CORS des deux
+côtés (voir §5). Les photos produits ne sont **jamais** stockées sur le disque
+du serveur (éphémère sur Render) : tout passe par Cloudinary.
 
-## 2. Les fichiers de conteneurisation
+| Service | Rôle | Plan utilisé |
+|---|---|---|
+| **Vercel** | Sert le client React buildé (`client/dist`) | Free |
+| **Render** | Fait tourner l'API Express (Web Service) | Free |
+| **MongoDB Atlas** | Base de données | M0 (Free, 512 Mo) |
+| **Cloudinary** | Stockage des photos produits uploadées via `/admin` | Free (25 Go) |
 
-| Fichier | Rôle |
+---
+
+## 2. MongoDB Atlas
+
+1. Créer un compte sur [mongodb.com/cloud/atlas/register](https://www.mongodb.com/cloud/atlas/register)
+2. **Deploy a database** → tier **M0 Free** (⚠️ pas M10/M30/Flex, qui sont payants — le M0 est parfois caché derrière *"Go to Advanced Configuration"*)
+3. **Database Access** → *Add New Database User* → username/password (rôle *Read and write to any database*)
+4. **Network Access** → *Add IP Address* → **Allow Access from Anywhere** (`0.0.0.0/0`) — indispensable, Render n'a pas d'IP fixe sur le plan gratuit
+5. **Database → Connect → Drivers** → copier la chaîne fournie
+
+⚠️ **Piège vécu** : la chaîne fournie par Atlas ne précise pas toujours de nom de base avant les paramètres (`?retryWrites=...`). Sans ça, Mongoose se connecte par défaut à une base nommée `test`. Ajoutez `/electroshop` explicitement :
+
+```
+mongodb+srv://<user>:<password>@<cluster>.mongodb.net/electroshop?retryWrites=true&w=majority
+```
+
+Pas de backup automatique sur le plan M0 gratuit — à surveiller si le volume de commandes grossit (upgrade vers un plan payant avec *Continuous Backup* le cas échéant).
+
+---
+
+## 3. Cloudinary (photos produits)
+
+1. Compte gratuit sur [cloudinary.com/users/register/free](https://cloudinary.com/users/register/free) (25 Go, aucune carte requise)
+2. Dashboard → encadré **"API Environment Credentials"** → récupérer `Cloud Name`, `API Key`, `API Secret`
+
+Le serveur envoie chaque image uploadée via `/admin` directement vers Cloudinary en mémoire (`multer.memoryStorage()` → `cloudinary.uploader.upload_stream`), sans jamais écrire sur le disque du serveur — voir [server/src/routes/upload.ts](server/src/routes/upload.ts).
+
+---
+
+## 4. Render (API)
+
+**New → Web Service** → connecter le repo GitHub `ElectroShop`.
+
+| Champ | Valeur |
 |---|---|
-| `server/Dockerfile` | Build en 2 étapes : compile le TypeScript, puis image finale légère (deps de prod uniquement) avec healthcheck sur `/health` |
-| `server/.dockerignore` | Exclut `node_modules`, `.env`, `uploads` du build |
-| `client/Dockerfile` | Étape 1 : `npm run build` (Vite) avec les variables `VITE_*` figées au build. Étape 2 : nginx qui sert le résultat |
-| `client/nginx.conf` | SPA (toutes les routes → index.html), proxy `/api` et `/uploads` vers l'API, gzip, cache des assets |
-| `client/.dockerignore` | Exclut notamment `.env` local (sinon `VITE_API_URL=localhost` serait figé dans le build !) |
-| `docker-compose.yml` | Production : les 3 services, volumes, healthchecks, `restart: unless-stopped` |
-| `docker-compose.dev.yml` | Développement local (Mongo seul ou API en watch) — inchangé |
-| `.env.example` | Modèle des variables de production à copier en `.env` |
+| Root Directory | `server` ⚠️ (sinon Render essaie de builder depuis la racine) |
+| Runtime | Node |
+| Build Command | `npm install && npm run build` ⚠️ (Render n'installe pas automatiquement les dépendances avant un Build Command personnalisé — il faut l'inclure explicitement) |
+| Start Command | `node dist/index.js` |
+| Instance Type | Free |
 
-⚠️ **Important** : les variables `VITE_*` sont **figées au moment du build** de l'image web. Si vous changez `WAVE_LINK` ou `WHATSAPP_PHONE`, il faut reconstruire : `docker compose up -d --build web`.
+**Environment Variables :**
 
-## 3. Test en local (avant le VPS)
-
-```bash
-cd ~/portfolio/ElectroShop
-cp .env.example .env
-# Éditez .env : JWT_SECRET (openssl rand -hex 32), ADMIN_PASSWORD, etc.
-
-docker compose up -d --build
-docker compose ps            # les 3 services doivent être "healthy"/"running"
-
-# Produits de démonstration (une seule fois)
-docker compose exec api node dist/seed/seedProducts.js
+```ini
+MONGO_URI=mongodb+srv://...@.../electroshop?retryWrites=true&w=majority
+JWT_SECRET=<openssl rand -hex 32>
+CORS_ORIGIN=https://gayetech-store.vercel.app
+ADMIN_EMAIL=admin@gayetechstore.sn
+ADMIN_PASSWORD=<mot de passe fort>
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
 ```
 
-Ouvrez http://localhost — le site complet doit fonctionner (boutique, commande, admin sur /admin).
+`PORT` n'est pas nécessaire, Render l'injecte automatiquement et le code le lit via `process.env.PORT`.
 
-Arrêter : `docker compose down` (les données sont conservées dans les volumes).
+⚠️ **Piège vécu** : `typescript` (et les `@types/*`) doivent être dans `dependencies`, pas `devDependencies`, dans [server/package.json](server/package.json) — Render force `NODE_ENV=production` pendant le build, ce qui fait sauter les `devDependencies` à l'installation et casse `npm run build` (`MODULE_NOT_FOUND` sur `tsc`).
 
-## 4. Déploiement sur le VPS
+⚠️ **Plan Free** : le service s'endort après 15 min d'inactivité, ~30-50 secondes de réveil à la requête suivante. Normal, pas un bug.
 
-### 4.1 Prérequis VPS
-- Ubuntu 22.04+ (ou Debian 12), 1 Go de RAM minimum (2 Go conseillés)
-- Un nom de domaine pointant vers l'IP du VPS (enregistrement DNS de type A)
+Vérifier les logs après déploiement : `✅ MongoDB connected`, `✅ Seed admin created: ...`, `API running on http://localhost:XXXX`.
 
-### 4.2 Installer Docker
+---
 
-```bash
-ssh root@IP_DU_VPS
+## 5. Vercel (client)
 
-# Installation officielle Docker + Compose
-curl -fsSL https://get.docker.com | sh
+**Add New → Project** → importer le repo `ElectroShop`.
 
-# Pare-feu : n'ouvrir que SSH, HTTP, HTTPS
-ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable
+| Champ | Valeur |
+|---|---|
+| Root Directory | `client` ⚠️ (clic sur "Edit" à côté du champ) |
+| Framework Preset | Vite (auto-détecté une fois Root Directory réglé) |
+| Build / Output | par défaut (`npm run build`, sortie `dist`) |
+
+**Environment Variables** (⚠️ doivent être présentes **avant** le build — Vite les fige dans le bundle statique ; en ajouter une après coup ne sert à rien sans redéployer) :
+
+```ini
+VITE_API_URL=https://electroshop-api-e600.onrender.com
+VITE_WAVE_LINK=            # optionnel — paiement Wave désactivé pour l'instant, voir WAVE_API.md
+VITE_WHATSAPP_PHONE=221773672275
 ```
 
-### 4.3 Récupérer le projet et configurer
+[client/vercel.json](client/vercel.json) est indispensable (déjà dans le repo) : sans lui, rafraîchir une route React (`/produits`, `/admin`, ...) renvoie une 404, car Vercel ne sait pas rediriger vers `index.html`.
+
+---
+
+## 6. Connecter les deux domaines (CORS)
+
+Le point le plus délicat : `CORS_ORIGIN` (Render) et `VITE_API_URL` (Vercel) doivent se pointer **exactement** l'un l'autre.
+
+1. Déployer d'abord Render → noter son URL (`https://electroshop-api-e600.onrender.com`)
+2. Mettre cette URL dans `VITE_API_URL` sur Vercel → déployer le client → noter son URL (`https://gayetech-store.vercel.app`)
+3. Revenir sur Render → mettre cette URL dans `CORS_ORIGIN` → sauvegarder (redéploiement auto)
+
+Plusieurs origines peuvent être autorisées à la fois, séparées par une virgule (utile si vous ajoutez un domaine personnalisé plus tard) :
+```
+CORS_ORIGIN=https://gayetech-store.vercel.app,https://gayetechstore.sn
+```
+
+⚠️ **Piège vécu** : si vous renommez le projet Vercel après coup (Settings → General → Project Name), l'**ancienne** URL `*.vercel.app` reste souvent active en parallèle — si `CORS_ORIGIN` ne pointe plus que vers la nouvelle, l'ancienne se met à afficher des erreurs CORS. C'est le comportement voulu (l'ancienne URL est abandonnée), pas un bug à corriger.
+
+---
+
+## 7. Déploiement au quotidien
+
+Vercel et Render sont tous les deux branchés sur GitHub avec Auto-Deploy activé :
+
+```bash
+git add .
+git commit -m "..."
+git push
+```
+
+→ les deux plateformes redéploient automatiquement en quelques minutes. Vérifier les logs de build sur chaque dashboard en cas de doute.
+
+---
+
+## 8. Checklist de mise en production
+
+- [ ] `JWT_SECRET` aléatoire et fort sur Render
+- [ ] `ADMIN_PASSWORD` fort (⚠️ pas de valeur de démo type `Admin123!` en vrai lancement public)
+- [ ] `CORS_ORIGIN` = la vraie URL Vercel en https
+- [ ] `VITE_API_URL` = la vraie URL Render en https
+- [ ] MongoDB Atlas : Network Access `0.0.0.0/0`, base nommée `electroshop` (pas `test`)
+- [ ] Cloudinary configuré, upload d'une photo produit testé en prod
+- [ ] `VITE_WHATSAPP_PHONE` = vrai numéro de la boutique
+- [ ] Paiement Wave : QR/lien niveau 1 en place, API Checkout (niveau 2) à finaliser — voir [WAVE_API.md](WAVE_API.md)
+- [ ] Test complet : commande client (livraison + retrait boutique) → code de retrait → facture → `/admin`
+- [ ] `npm audit` régulier côté `server/` (0 vulnérabilité au dernier contrôle)
+
+---
+
+## 9. Dépannage
+
+| Symptôme | Diagnostic / remède |
+|---|---|
+| Vercel : `No Output Directory named "build"` | Root Directory pas réglé sur `client` — il essaie de builder depuis la racine |
+| Vercel : erreur `n.filter is not a function` / page blanche | `VITE_API_URL` absent au moment du build → baseURL axios `undefined` → les appels retombent sur le domaine Vercel lui-même, intercepté par le rewrite SPA qui renvoie du HTML au lieu de JSON. Vérifier la variable puis **redéployer** |
+| Render : `Cannot find module '.../typescript/bin/tsc'` | Build Command sans `npm install &&`, ou `typescript` encore en devDependencies |
+| Erreur CORS dans la console navigateur | `CORS_ORIGIN` (Render) ne correspond pas exactement à l'URL Vercel active — vérifier espace/slash final/http vs https |
+| `MongoServerError` / connexion refusée | Network Access Atlas pas réglé sur `0.0.0.0/0`, ou mot de passe DB avec caractères spéciaux non encodés dans l'URL (`@` → `%40`) |
+| Photos produits cassées après un temps | Vérifier que Cloudinary est bien configuré — si le code est repassé par erreur en stockage disque local, les images ne survivent pas à un redéploiement Render |
+| Site inaccessible après ~15 min d'inactivité | Normal sur le plan Free Render (cold start ~30-50s) — pas un bug |
+| Connexion admin refuse | Vérifier `ADMIN_EMAIL` / `ADMIN_PASSWORD` sur Render. Le seed ne modifie **pas** un admin existant : pour changer le mot de passe, il faut supprimer le document dans la collection `adminusers` (Atlas → Browse Collections) puis redéployer |
+
+---
+
+## 10. Alternative — auto-hébergement via Docker sur VPS
+
+Une configuration Docker Compose complète (nginx + API + MongoDB sur un seul VPS) existe toujours dans le repo (`docker-compose.yml`, `server/Dockerfile`, `client/Dockerfile`, `client/nginx.conf`) mais **n'est plus utilisée en production** — l'architecture actuelle est celle décrite ci-dessus. Elle reste une option si vous préférez un jour reprendre la main sur l'infrastructure plutôt que dépendre de services gratuits tiers (limites de spin-down, quotas...).
+
+### Architecture Docker
+
+Trois conteneurs, un seul port exposé (80, nginx), MongoDB et l'API uniquement joignables en interne :
+
+```
+Internet → nginx (sert le React buildé + proxy /api et /uploads) → API Node/Express → MongoDB
+```
+
+### Démarrage rapide
 
 ```bash
 git clone https://github.com/alpha-balde-feveo/ElectroShop.git
 cd ElectroShop
-
 cp .env.example .env
-nano .env
+nano .env   # JWT_SECRET (openssl rand -hex 32), ADMIN_PASSWORD, CORS_ORIGIN, etc.
+
+docker compose up -d --build
+docker compose ps            # les 3 services doivent être healthy/running
+docker compose exec api node dist/seed/seedProducts.js   # produits de démo, optionnel
 ```
 
-Remplissez le `.env` :
+HTTPS : ajouter Caddy (reverse-proxy automatique Let's Encrypt) ou passer le domaine derrière Cloudflare — voir l'historique Git de ce fichier pour la configuration Caddy détaillée si besoin.
 
-```ini
-JWT_SECRET=<résultat de : openssl rand -hex 32>
-ADMIN_EMAIL=admin@gayetechstore.sn
-ADMIN_PASSWORD=<mot de passe FORT — c'est la clé de votre boutique>
-CORS_ORIGIN=https://gayetechstore.sn
-WAVE_LINK=https://pay.wave.com/m/VOTRE_ID/c/sn/
-WHATSAPP_PHONE=221771234567
-```
-
-### 4.4 Lancer
+### Opérations courantes
 
 ```bash
-docker compose up -d --build     # premier build : 3-5 minutes
-docker compose ps                # vérifier que tout est "healthy"
-docker compose logs -f api       # doit afficher "✅ MongoDB connected" et "Seed admin created"
-
-# Produits de démo (optionnel — sinon créez vos produits via /admin)
-docker compose exec api node dist/seed/seedProducts.js
+git pull && docker compose up -d --build     # mise à jour
+docker compose logs -f api                   # logs
+docker compose restart api                   # redémarrage d'un service
+docker compose exec mongo mongodump --archive --db electroshop > backup-$(date +%F).dump   # sauvegarde
 ```
 
-Le site est en ligne sur `http://IP_DU_VPS` (puis sur votre domaine dès que le DNS a propagé).
-
-### 4.5 HTTPS (fortement recommandé)
-
-**Option A — Caddy (automatique, recommandé).** Ajoutez ce service dans `docker-compose.yml`, changez le port de `web` en `"8080:80"`, puis `docker compose up -d` :
-
-```yaml
-  caddy:
-    image: caddy:2-alpine
-    container_name: gayetech-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    command: caddy reverse-proxy --from gayetechstore.sn --to web:80
-    volumes:
-      - caddy_data:/data
-# et dans volumes:   caddy_data:
-```
-
-Caddy obtient et renouvelle le certificat SSL tout seul (Let's Encrypt). Zéro maintenance.
-
-**Option B — Cloudflare.** Mettez le domaine derrière Cloudflare (gratuit), activez le proxy (nuage orange) : SSL géré par Cloudflare, le VPS reste en HTTP sur le port 80.
-
-Dans les deux cas, mettez à jour `CORS_ORIGIN=https://votredomaine` dans `.env` puis `docker compose up -d api`.
-
-## 5. Exploitation au quotidien
-
-### Mettre à jour le site après des modifications
-
-```bash
-cd ~/ElectroShop
-git pull
-docker compose up -d --build     # ne reconstruit que ce qui a changé
-```
-
-### Voir les logs
-
-```bash
-docker compose logs -f           # tout
-docker compose logs -f api       # API seulement
-docker compose logs --tail 100 web
-```
-
-### Redémarrer / arrêter
-
-```bash
-docker compose restart api       # redémarre un service
-docker compose down              # arrête tout (données conservées)
-docker compose down -v           # ⚠️ DÉTRUIT AUSSI LA BASE ET LES IMAGES
-```
-
-### Sauvegarder la base (à mettre en cron)
-
-```bash
-# Sauvegarde
-docker compose exec mongo mongodump --archive --db electroshop > backup-$(date +%F).dump
-
-# Restauration
-docker compose exec -T mongo mongorestore --archive --db electroshop < backup-2026-07-13.dump
-
-# Cron quotidien à 3h du matin :  crontab -e
-0 3 * * * cd /root/ElectroShop && docker compose exec -T mongo mongodump --archive --db electroshop > /root/backups/gayetech-$(date +\%F).dump
-```
-
-Les images produits sont dans le volume `uploads_data` :
-`docker run --rm -v electroshop_uploads_data:/data -v $(pwd):/backup alpine tar czf /backup/uploads.tar.gz /data`
-
-## 6. Dépannage
-
-| Symptôme | Diagnostic / remède |
-|---|---|
-| Site inaccessible | `docker compose ps` — un service down ? `docker compose logs <service>` |
-| "MongoDB connect failed" en boucle | Mongo pas encore healthy : attendre, ou `docker compose restart mongo` |
-| Login admin refuse | Vérifier `ADMIN_EMAIL`/`ADMIN_PASSWORD` dans `.env`, puis `docker compose up -d api`. Le seed ne modifie PAS un admin existant : pour changer le mot de passe, supprimez l'admin en base ou recréez la base |
-| Images produits cassées | Elles vivent dans le volume `uploads_data` — jamais dans l'image Docker. Vérifier `docker volume ls` |
-| Changement de `WAVE_LINK`/`WHATSAPP_PHONE` sans effet | Variables figées au build → `docker compose up -d --build web` |
-| Disque plein | `docker system prune -af` supprime les vieilles images (ne touche pas aux volumes) |
-| Erreur 413 à l'upload d'image | Limite nginx `client_max_body_size 15m` dans `client/nginx.conf` |
-
-## 7. Checklist de mise en production
-
-- [ ] `.env` rempli avec un `JWT_SECRET` aléatoire et un `ADMIN_PASSWORD` fort
-- [ ] `CORS_ORIGIN` = le vrai domaine en https
-- [ ] HTTPS actif (Caddy ou Cloudflare)
-- [ ] `ufw` activé (seuls 22, 80, 443 ouverts)
-- [ ] Sauvegarde Mongo planifiée en cron
-- [ ] `WAVE_LINK` = vrai lien Wave Business
-- [ ] `WHATSAPP_PHONE` = vrai numéro de la boutique
-- [ ] Test complet : commande client + facture + admin
+⚠️ Dans cette configuration, les variables `VITE_*` sont figées au **build** de l'image `client` — tout changement (`WAVE_LINK`, `WHATSAPP_PHONE`) nécessite `docker compose up -d --build client`.
