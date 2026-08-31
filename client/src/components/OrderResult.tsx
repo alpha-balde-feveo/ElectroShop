@@ -47,7 +47,7 @@ export default function OrderResult({ order }: { order: Order }) {
             href={waveLink(order.total)}
             target="_blank"
             rel="noreferrer"
-            className="inline-block mt-3 text-sm text-orange-400 underline underline-offset-4"
+            className="inline-block mt-3 text-sm text-accent-600 underline underline-offset-4"
           >
             Ou payez via le lien Wave sur ce téléphone
           </a>
@@ -57,10 +57,10 @@ export default function OrderResult({ order }: { order: Order }) {
       {/* Retrait boutique : adresse */}
       {isPickup && (
         <div className="mt-4 bg-card border border-app rounded-2xl p-4 flex items-center gap-3 text-left">
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-orange-500/15 text-orange-400 grid place-items-center">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-accent-500/15 text-accent-600 grid place-items-center">
             <MapPin size={18} />
           </span>
-          <div className="text-sm">
+          <div className="text-sm min-w-0">
             <div className="font-semibold">GayeTech Store — Dakar</div>
             <div className="text-muted">
               Ouvert 7j/7, 9h-20h · {SHOP_WHATSAPP_DISPLAY}
@@ -71,8 +71,8 @@ export default function OrderResult({ order }: { order: Order }) {
 
       {/* Retrait boutique : code à présenter au comptoir */}
       {isPickup && order.pickupCode && (
-        <div className="mt-4 bg-orange-500/10 border border-orange-500/30 rounded-2xl p-5 text-center">
-          <div className="flex items-center justify-center gap-2 text-orange-400 text-sm font-semibold">
+        <div className="mt-4 bg-accent-500/10 border border-accent-500/30 rounded-2xl p-5 text-center">
+          <div className="flex items-center justify-center gap-2 text-accent-600 text-sm font-semibold">
             <KeyRound size={16} />
             Code de retrait à présenter en boutique
           </div>
@@ -144,7 +144,7 @@ export default function OrderResult({ order }: { order: Order }) {
           </div>
           <div className="flex justify-between font-bold pt-2 border-t border-app">
             <span>Total</span>
-            <span className="text-orange-400">{formatPrice(order.total)}</span>
+            <span className="text-accent-600">{formatPrice(order.total)}</span>
           </div>
         </div>
       </div>

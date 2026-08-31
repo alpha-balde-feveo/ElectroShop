@@ -13,10 +13,10 @@ const STORAGE_KEY = "gayestore_theme";
 function initialTheme(): Theme {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved === "light" || saved === "dark") return saved;
-  // Respecte la préférence système par défaut
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches
-    ? "light"
-    : "dark";
+  // Le clair est l'identité par défaut du site, sauf préférence système explicite pour le sombre
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

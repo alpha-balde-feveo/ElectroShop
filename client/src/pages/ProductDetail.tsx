@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { AxiosError } from "axios";
-import { Minus, Plus, ShoppingCart } from "lucide-react";
+import { Minus, Plus, RotateCcw, ShoppingCart, Truck } from "lucide-react";
 import { api } from "../api/http";
 import type { Product } from "../types";
 import { buildImageUrl } from "../utils/image";
@@ -10,6 +10,7 @@ import { useCart } from "../context/CartContext";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { addItem } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -48,7 +49,7 @@ export default function ProductDetail() {
     return (
       <div>
         <div className="text-red-600">{error ?? "Produit introuvable"}</div>
-        <Link to="/shop" className="text-orange-500 underline mt-2 inline-block">
+        <Link to="/shop" className="text-accent-600 underline mt-2 inline-block">
           Retour à la boutique
         </Link>
       </div>
@@ -75,6 +76,11 @@ export default function ProductDetail() {
     addItem(product, qty, variant);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
+  };
+
+  const handleBuyNow = () => {
+    addItem(product, qty, variant);
+    navigate("/checkout");
   };
 
   return (
@@ -106,7 +112,7 @@ export default function ProductDetail() {
                   title={im.label || `${product.name} ${i + 1}`}
                   className={`rounded-xl overflow-hidden border-2 transition ${
                     i === imgIndex
-                      ? "border-orange-500 shadow-lg shadow-orange-500/20"
+                      ? "border-accent-500 shadow-lg shadow-accent-500/20"
                       : "border-transparent opacity-70 hover:opacity-100"
                   }`}
                 >
@@ -119,7 +125,7 @@ export default function ProductDetail() {
                     <span
                       className={`block text-[10px] font-semibold py-0.5 text-center ${
                         i === imgIndex
-                          ? "bg-orange-500 text-white"
+                          ? "bg-accent-500 text-white"
                           : "bg-card-2 text-muted"
                       }`}
                     >
@@ -135,12 +141,12 @@ export default function ProductDetail() {
         {/* Infos */}
         <div>
           {category && (
-            <div className="text-sm text-orange-400 font-semibold uppercase tracking-widest">{category}</div>
+            <div className="text-sm text-accent-600 font-semibold uppercase tracking-widest">{category}</div>
           )}
           <h1 className="text-3xl font-bold mt-1">
             {product.name}
             {variant && (
-              <span className="ml-3 align-middle text-sm font-semibold px-3 py-1 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+              <span className="ml-3 align-middle text-sm font-semibold px-3 py-1 rounded-full bg-accent-500/15 text-accent-600 border border-accent-500/30">
                 {variant}
               </span>
             )}
@@ -158,8 +164,8 @@ export default function ProductDetail() {
                       onClick={() => setImgIndex(i)}
                       className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition ${
                         i === imgIndex
-                          ? "bg-orange-500 border-orange-500 text-white"
-                          : "border-app-strong text-muted hover-text-app hover:border-orange-500/50"
+                          ? "bg-accent-500 border-accent-500 text-white"
+                          : "border-app-strong text-muted hover-text-app hover:border-accent-500/50"
                       }`}
                     >
                       {im.label}
@@ -178,7 +184,7 @@ export default function ProductDetail() {
                 {formatPrice(product.oldPrice)}
               </span>
             )}
-            <span className="text-3xl font-extrabold text-orange-400">
+            <span className="text-3xl font-extrabold text-accent-600">
               {formatPrice(product.price)}
             </span>
           </div>
@@ -200,10 +206,10 @@ export default function ProductDetail() {
           )}
 
           {/* Quantité + Ajouter */}
-          <div className="mt-6 flex items-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <div className="flex items-center border border-app-strong rounded-xl bg-card-2">
               <button
-                className="p-3 hover:text-orange-500 disabled:opacity-40"
+                className="p-3 hover:text-accent-600 disabled:opacity-40"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 disabled={qty <= 1}
                 aria-label="Diminuer"
@@ -212,7 +218,7 @@ export default function ProductDetail() {
               </button>
               <span className="w-10 text-center font-semibold">{qty}</span>
               <button
-                className="p-3 hover:text-orange-500 disabled:opacity-40"
+                className="p-3 hover:text-accent-600 disabled:opacity-40"
                 onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
                 disabled={qty >= product.stock}
                 aria-label="Augmenter"
@@ -222,9 +228,17 @@ export default function ProductDetail() {
             </div>
 
             <button
+              onClick={handleBuyNow}
+              disabled={outOfStock}
+              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-accent-500 text-white hover:bg-accent-600 transition font-semibold shadow-lg shadow-accent-500/20 disabled:opacity-50 disabled:hover:bg-accent-500"
+            >
+              Acheter maintenant
+            </button>
+
+            <button
               onClick={handleAdd}
               disabled={outOfStock}
-              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-500 text-white hover:bg-orange-400 transition font-semibold shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:hover:bg-orange-500"
+              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-accent-500 text-accent-600 hover:bg-accent-500 hover:text-white transition font-semibold disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-600"
             >
               <ShoppingCart size={18} />
               {added ? "Ajouté ✓" : "Ajouter au panier"}
@@ -242,22 +256,47 @@ export default function ProductDetail() {
 
           {/* Specs */}
           {specs.length > 0 && (
-            <div className="mt-8">
+            <div className="mt-6">
               <h2 className="font-bold text-lg mb-3">Caractéristiques</h2>
-              <table className="w-full text-sm border border-app rounded-xl overflow-hidden">
-                <tbody>
-                  {specs.map(([k, v]) => (
-                    <tr key={k} className="odd:bg-card">
-                      <td className="px-4 py-2.5 font-medium text-soft capitalize">
-                        {k}
-                      </td>
-                      <td className="px-4 py-2.5 text-faint">{String(v)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="rounded-2xl border border-app bg-card divide-y divide-app overflow-hidden">
+                {specs.map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex items-center justify-between gap-4 px-5 py-3 text-sm odd:bg-card-2"
+                  >
+                    <span className="text-muted capitalize">{k}</span>
+                    <span className="font-semibold text-app text-right">
+                      {String(v)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
+
+          {/* Livraison / retour */}
+          <div className="mt-6 rounded-xl border border-app divide-y divide-app text-sm">
+            <div className="flex items-center gap-3 p-4">
+              <Truck size={18} className="text-accent-600 shrink-0" />
+              <div>
+                <div className="font-semibold">Livraison à domicile</div>
+                <div className="text-faint">
+                  24h à Dakar, 2 à 4 jours partout au Sénégal. Payez à la
+                  réception.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 p-4">
+              <RotateCcw size={18} className="text-accent-600 shrink-0" />
+              <div>
+                <div className="font-semibold">Besoin d'aide ?</div>
+                <div className="text-faint">
+                  Produit non conforme à la livraison ? Contactez-nous sur
+                  WhatsApp.
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

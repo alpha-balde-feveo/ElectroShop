@@ -11,14 +11,14 @@ export default function Cart() {
     return (
       <div className="text-center py-16">
         <h1 className="text-3xl md:text-4xl font-extrabold">
-          Votre panier est <span className="text-orange-400">vide</span>
+          Votre panier est <span className="text-accent-600">vide</span>
         </h1>
         <p className="text-faint mt-3">
           Parcourez la boutique pour trouver votre bonheur.
         </p>
         <Link
           to="/shop"
-          className="inline-block mt-8 px-7 py-3.5 rounded-full bg-orange-500 text-white font-semibold hover:bg-orange-400 transition shadow-lg shadow-orange-500/20"
+          className="inline-block mt-8 px-7 py-3.5 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20"
         >
           Voir la boutique
         </Link>
@@ -29,7 +29,7 @@ export default function Cart() {
   return (
     <div>
       <h1 className="text-3xl md:text-4xl font-extrabold mb-8">
-        Mon <span className="text-orange-400">panier</span>
+        Mon <span className="text-accent-600">panier</span>
       </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -38,7 +38,7 @@ export default function Cart() {
           {items.map(({ product, qty, variant }) => (
             <div
               key={product._id + (variant ?? "")}
-              className="bg-card border border-app rounded-2xl p-4 flex gap-4 items-center hover:border-orange-500/30 transition"
+              className="bg-card border border-app rounded-2xl p-4 flex gap-4 items-center hover:border-accent-500/30 transition"
             >
               <Link
                 to={`/product/${product._id}`}
@@ -54,12 +54,12 @@ export default function Cart() {
               <div className="flex-1 min-w-0">
                 <Link
                   to={`/product/${product._id}`}
-                  className="font-semibold line-clamp-1 hover:text-orange-400 transition"
+                  className="font-semibold line-clamp-1 hover:text-accent-600 transition"
                 >
                   {product.name}
                 </Link>
                 {variant && (
-                  <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                  <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-500/15 text-accent-600 border border-accent-500/30">
                     {variant}
                   </span>
                 )}
@@ -70,7 +70,7 @@ export default function Cart() {
                 <div className="mt-2 flex items-center gap-3">
                   <div className="flex items-center border border-app-strong rounded-lg bg-card-2">
                     <button
-                      className="p-2 hover:text-orange-400 disabled:opacity-40 transition"
+                      className="p-2 hover:text-accent-600 disabled:opacity-40 transition"
                       onClick={() => setQty(product._id, qty - 1, variant)}
                       disabled={qty <= 1}
                       aria-label="Diminuer"
@@ -81,7 +81,7 @@ export default function Cart() {
                       {qty}
                     </span>
                     <button
-                      className="p-2 hover:text-orange-400 disabled:opacity-40 transition"
+                      className="p-2 hover:text-accent-600 disabled:opacity-40 transition"
                       onClick={() => setQty(product._id, qty + 1, variant)}
                       disabled={qty >= product.stock}
                       aria-label="Augmenter"
@@ -100,7 +100,7 @@ export default function Cart() {
                 </div>
               </div>
 
-              <div className="font-bold whitespace-nowrap text-orange-400">
+              <div className="font-bold whitespace-nowrap text-accent-600">
                 {formatPrice(product.price * qty)}
               </div>
             </div>
@@ -131,7 +131,7 @@ export default function Cart() {
 
           <Link
             to="/checkout"
-            className="mt-6 block text-center px-6 py-3.5 rounded-full bg-orange-500 text-white hover:bg-orange-400 transition font-semibold shadow-lg shadow-orange-500/20"
+            className="mt-6 block text-center px-6 py-3.5 rounded-xl bg-accent-500 text-white hover:bg-accent-600 transition font-semibold shadow-lg shadow-accent-500/20"
           >
             Passer la commande
           </Link>

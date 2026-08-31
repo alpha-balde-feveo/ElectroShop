@@ -1,7 +1,12 @@
+// Doit être le tout premier import : plusieurs modules ci-dessous (config/cloudinary
+// notamment) lisent process.env dès leur chargement. En CommonJS les imports
+// s'exécutent dans l'ordre du fichier, donc dotenv doit être chargé avant eux —
+// sinon ces modules se configurent une fois pour toutes avec des valeurs undefined.
+import "dotenv/config";
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import dotenv from "dotenv";
 import authRoutes from "./routes/auth";
 import { seedAdmin } from "./seed/seedAdmin";
 import categoryRoutes from "./routes/categories";
@@ -12,13 +17,6 @@ import uploadRoutes from "./routes/upload";
 import promoRoutes from "./routes/promo";
 import orderRoutes from "./routes/orders";
 import adminStatsRoutes from "./routes/adminStats";
-
-
-
-
-
-dotenv.config();
-
 import { connectDB } from "./config/db";
 
 

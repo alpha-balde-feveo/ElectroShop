@@ -20,6 +20,7 @@ import { waveQrUrl } from "../utils/wave";
 import { SHOP_WHATSAPP_DISPLAY } from "../utils/whatsapp";
 import { isValidSenegalPhone, phoneErrorMessage } from "../utils/phone";
 import { saveRecentOrder } from "../utils/orderHistory";
+import { inputBaseClass } from "../components/ui/Input";
 
 const SHIPPING_FEES: Record<ShippingMode, number> = {
   STANDARD: 1500,
@@ -57,11 +58,11 @@ export default function Checkout() {
     return (
       <div className="text-center py-16">
         <h1 className="text-3xl md:text-4xl font-extrabold">
-          Votre panier est <span className="text-orange-400">vide</span>
+          Votre panier est <span className="text-accent-600">vide</span>
         </h1>
         <Link
           to="/shop"
-          className="inline-block mt-8 px-7 py-3.5 rounded-full bg-orange-500 text-white font-semibold hover:bg-orange-400 transition shadow-lg shadow-orange-500/20"
+          className="inline-block mt-8 px-7 py-3.5 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20"
         >
           Voir la boutique
         </Link>
@@ -160,8 +161,7 @@ export default function Checkout() {
     }
   };
 
-  const inputCls =
-    "w-full rounded-xl border border-app bg-card-2 px-3 py-2.5 text-sm text-app placeholder-gray-500 outline-none focus:ring-2 focus:ring-orange-500/40";
+  const inputCls = inputBaseClass;
 
   return (
     <div>
@@ -187,9 +187,9 @@ export default function Checkout() {
                   <span
                     className={`h-10 w-10 shrink-0 rounded-full grid place-items-center text-sm font-bold border transition ${
                       done
-                        ? "bg-orange-500 border-orange-500 text-white"
+                        ? "bg-accent-500 border-accent-500 text-white"
                         : current
-                        ? "border-orange-500 text-orange-500"
+                        ? "border-accent-500 text-accent-600"
                         : "border-app-strong text-faint"
                     }`}
                   >
@@ -208,7 +208,7 @@ export default function Checkout() {
                 {i < STEPS.length - 1 && (
                   <span
                     className={`block flex-1 lg:flex-none h-px lg:h-8 lg:w-px my-auto lg:my-2 lg:ml-5 transition ${
-                      i < step ? "bg-orange-500" : "bg-[var(--app-border-strong)]"
+                      i < step ? "bg-accent-500" : "bg-[var(--app-border-strong)]"
                     }`}
                   />
                 )}
@@ -466,7 +466,7 @@ export default function Checkout() {
               <button
                 onClick={() => stepValid() && setStep((s) => s + 1)}
                 disabled={!stepValid()}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-orange-500 text-white font-semibold hover:bg-orange-400 transition shadow-lg shadow-orange-500/20 disabled:opacity-40"
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20 disabled:opacity-40"
               >
                 Continuer
                 <ArrowRight size={16} />
@@ -475,7 +475,7 @@ export default function Checkout() {
               <button
                 onClick={submit}
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-orange-500 text-white font-semibold hover:bg-orange-400 transition shadow-lg shadow-orange-500/20 disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20 disabled:opacity-50"
               >
                 {submitting ? "Envoi..." : "Confirmer la commande"}
                 <Check size={16} />
@@ -556,7 +556,7 @@ export default function Checkout() {
 
               <div className="flex justify-between items-baseline font-extrabold text-app">
                 <span>TOTAL</span>
-                <span className="text-lg text-orange-400">{formatPrice(total)}</span>
+                <span className="text-lg text-accent-600">{formatPrice(total)}</span>
               </div>
 
               <div className="mt-2 text-[11px] text-faint text-right">
@@ -609,25 +609,25 @@ function ModeCard({
       onClick={onClick}
       className={`relative text-left rounded-2xl border p-5 transition-all hover:-translate-y-0.5 ${
         active
-          ? "border-orange-500 bg-orange-500/10 shadow-lg shadow-orange-500/10"
+          ? "border-accent-500 bg-accent-500/10 shadow-lg shadow-accent-500/10"
           : "border-app bg-card hover:border-app-strong"
       }`}
     >
       {highlight && (
-        <span className="absolute -top-2.5 right-4 text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500 text-white">
+        <span className="absolute -top-2.5 right-4 text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-500 text-white">
           NOUVEAU
         </span>
       )}
       <div
         className={`h-11 w-11 rounded-xl grid place-items-center ${
-          active ? "bg-orange-500 text-white" : "bg-card-2 text-muted"
+          active ? "bg-accent-500 text-white" : "bg-card-2 text-muted"
         }`}
       >
         {icon}
       </div>
       <div className="mt-3 font-bold">{title}</div>
       <div className="mt-0.5 text-xs text-muted">{desc}</div>
-      <div className="mt-3 font-extrabold text-orange-400 text-sm">{price}</div>
+      <div className="mt-3 font-extrabold text-accent-600 text-sm">{price}</div>
     </button>
   );
 }
@@ -659,13 +659,13 @@ function PayCard({
         disabled
           ? "border-app bg-card opacity-50 cursor-not-allowed"
           : active
-          ? "border-orange-500 bg-orange-500/10"
+          ? "border-accent-500 bg-accent-500/10"
           : "border-app bg-card hover:border-app-strong"
       }`}
     >
       <span
         className={`h-11 w-11 shrink-0 rounded-xl grid place-items-center ${
-          !disabled && active ? "bg-orange-500 text-white" : "bg-card-2 text-muted"
+          !disabled && active ? "bg-accent-500 text-white" : "bg-card-2 text-muted"
         }`}
       >
         {icon}
@@ -681,7 +681,7 @@ function PayCard({
       ) : (
         <span
           className={`ml-auto h-5 w-5 shrink-0 rounded-full border grid place-items-center ${
-            active ? "border-orange-500 bg-orange-500 text-white" : "border-app-strong"
+            active ? "border-accent-500 bg-accent-500 text-white" : "border-app-strong"
           }`}
         >
           {active && <Check size={12} />}

@@ -29,7 +29,7 @@ export default function InvoicePrint({ order }: { order: Order }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: 1 }}>
-            GAYE<span style={{ color: "#f97316" }}>TECH</span> STORE
+            GAYE<span style={{ color: "#2d6a4f" }}>TECH</span> STORE
           </div>
           <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>
             Dakar, Sénégal · {SHOP_WHATSAPP_DISPLAY}
@@ -123,7 +123,7 @@ export default function InvoicePrint({ order }: { order: Order }) {
           }}
         >
           <span>TOTAL</span>
-          <span style={{ color: "#f97316" }}>{formatPrice(order.total)}</span>
+          <span style={{ color: "#2d6a4f" }}>{formatPrice(order.total)}</span>
         </div>
       </div>
 

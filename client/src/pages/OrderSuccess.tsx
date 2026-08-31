@@ -15,7 +15,7 @@ export default function OrderSuccess() {
         <CheckCircle size={40} className="text-green-400" />
       </div>
       <h1 className="text-3xl md:text-4xl font-extrabold mt-6">
-        Commande <span className="text-orange-400">confirmée !</span>
+        Commande <span className="text-accent-600">confirmée !</span>
       </h1>
       <p className="text-muted mt-3">
         {isPickup
@@ -30,7 +30,7 @@ export default function OrderSuccess() {
           Détails de commande indisponibles ici (page rafraîchie ou lien direct).{" "}
           <Link
             to="/suivre-commande"
-            className="text-orange-400 underline underline-offset-4"
+            className="text-accent-600 underline underline-offset-4"
           >
             Retrouvez votre commande
           </Link>{" "}
@@ -40,7 +40,7 @@ export default function OrderSuccess() {
 
       <Link
         to="/shop"
-        className="inline-block mt-8 px-7 py-3.5 rounded-full bg-orange-500 text-white font-semibold hover:bg-orange-400 transition shadow-lg shadow-orange-500/20"
+        className="inline-block mt-8 px-7 py-3.5 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20"
       >
         Retour à la boutique
       </Link>

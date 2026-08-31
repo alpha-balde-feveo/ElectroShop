@@ -1,9 +1,37 @@
 @import "tailwindcss";
 
-/* ===== Tokens de thème (sombre par défaut) ===== */
+/* ===== Accent de marque : vert forêt ===== */
+@theme {
+  --color-accent-50: #f1f7f0;
+  --color-accent-100: #dcebd8;
+  --color-accent-200: #b7d7ae;
+  --color-accent-300: #8bbd7d;
+  --color-accent-400: #52975f;
+  --color-accent-500: #2d6a4f;
+  --color-accent-600: #1f5540;
+  --color-accent-700: #163d2e;
+  --color-accent-800: #102a20;
+  --color-accent-900: #0b1d16;
+}
+
+/* ===== Tokens de thème (clair par défaut) ===== */
 :root,
+[data-theme="light"] {
+  --app-bg: #faf6ec;
+  --app-surface: #ffffff;
+  --app-surface-2: #f1ece0;
+  --app-border: #e6ddc8;
+  --app-border-strong: #d8cbae;
+  --app-text: #1f231b;
+  --app-text-soft: #4b5142;
+  --app-muted: #6b7161;
+  --app-faint: #9a9d8c;
+  --app-card-shadow: 0 1px 3px rgba(31, 35, 27, 0.08);
+  color-scheme: light;
+}
+
 [data-theme="dark"] {
-  --app-bg: #05060a;
+  --app-bg: #0a0d0a;
   --app-surface: rgba(255, 255, 255, 0.04);
   --app-surface-2: rgba(255, 255, 255, 0.08);
   --app-border: rgba(255, 255, 255, 0.1);
@@ -16,21 +44,9 @@
   color-scheme: dark;
 }
 
-[data-theme="light"] {
-  --app-bg: #f4f5f7;
-  --app-surface: #ffffff;
-  --app-surface-2: #eceef2;
-  --app-border: #e2e5ea;
-  --app-border-strong: #cdd2da;
-  --app-text: #0f172a;
-  --app-text-soft: #334155;
-  --app-muted: #5b6472;
-  --app-faint: #8b93a1;
-  --app-card-shadow: 0 1px 3px rgba(16, 24, 40, 0.07);
-  color-scheme: light;
-}
-
-/* Zone toujours sombre (hero, CTA, admin) quel que soit le thème */
+/* Zone toujours sombre quel que soit le thème, réservée à l'admin (AdminLayout, AdminLogin).
+   ⚠️ Le storefront client (Home comprise) n'en dépend plus depuis la refonte claire — ne pas
+   retoucher ces valeurs sans vérifier l'impact sur l'admin. */
 .dark-scope {
   --app-bg: #05060a;
   --app-surface: rgba(255, 255, 255, 0.04);

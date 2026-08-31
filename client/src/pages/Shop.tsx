@@ -1,9 +1,13 @@
 import type { AxiosError } from "axios";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { api } from "../api/http";
 import type { Category, Product } from "../types";
 import ProductCard from "../components/ProductCard";
+import Card from "../components/ui/Card";
+import Select from "../components/ui/Select";
+import Input from "../components/ui/Input";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 
@@ -16,16 +20,18 @@ export default function Shop() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [sort, setSort] = useState<Sort>("newest");
   const [perPage, setPerPage] = useState<number>(12);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const category = searchParams.get("category") ?? "";
 
   const setCategory = (id: string) => {
     setSearchParams(id ? { category: id } : {}, { replace: true });
+    setFiltersOpen(false);
   };
 
   useEffect(() => {
@@ -84,82 +90,156 @@ export default function Shop() {
     return list.slice(0, perPage);
   }, [products, query, sort, perPage]);
 
+  const activeCategoryName =
+    categories.find((c) => c._id === category)?.name ?? "Toutes les catégories";
+
   return (
     <div>
       <div className="mb-6">
         <div className="text-sm text-faint">Accueil / Boutique</div>
         <h1 className="text-3xl md:text-4xl font-extrabold mt-2">
-          Tous nos <span className="text-orange-400">produits</span>
+          Tous nos <span className="text-accent-600">produits</span>
         </h1>
       </div>
 
-      {/* Barre filtres */}
-      <div className="bg-card rounded-2xl border border-app p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="text-sm text-muted">
-          <span className="font-semibold">{filtered.length}</span> sur{" "}
-          <span className="font-semibold">{products.length}</span> résultats
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8">
+        {/* Sidebar catégories (desktop) */}
+        <aside className="hidden lg:block">
+          <Card padding="sm" className="sticky top-24">
+            <CategoryFilterList
+              category={category}
+              setCategory={setCategory}
+              categories={categories}
+            />
+          </Card>
+        </aside>
+
+        {/* Accordéon catégories (mobile) */}
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 rounded-2xl border border-app bg-card px-4 py-3 text-sm font-medium text-app"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal size={15} className="text-accent-600" />
+              Catégorie : {activeCategoryName}
+            </span>
+            <ChevronDown
+              size={16}
+              className={`text-faint transition-transform ${filtersOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          {filtersOpen && (
+            <Card padding="sm" className="mt-2">
+              <CategoryFilterList
+                category={category}
+                setCategory={setCategory}
+                categories={categories}
+              />
+            </Card>
+          )}
         </div>
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <select
-            className="rounded-xl border border-app bg-card-2 px-3 py-2 text-sm text-app"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">Toutes les catégories</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        <div>
+          {/* Contrôles secondaires */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="text-sm text-muted">
+              <span className="font-semibold text-app">{filtered.length}</span> sur{" "}
+              <span className="font-semibold text-app">{products.length}</span> résultats
+            </div>
 
-          <select
-            className="rounded-xl border border-app bg-card-2 px-3 py-2 text-sm text-app"
-            value={sort}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (isSort(v)) setSort(v);
-            }}
-          >
-            <option value="newest">Tri : Nouveautés</option>
-            <option value="price_asc">Tri : Prix croissant</option>
-            <option value="price_desc">Tri : Prix décroissant</option>
-          </select>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Select
+                value={sort}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (isSort(v)) setSort(v);
+                }}
+              >
+                <option value="newest">Tri : Nouveautés</option>
+                <option value="price_asc">Tri : Prix croissant</option>
+                <option value="price_desc">Tri : Prix décroissant</option>
+              </Select>
 
-          <select
-            className="rounded-xl border border-app bg-card-2 px-3 py-2 text-sm text-app"
-            value={perPage}
-            onChange={(e) => setPerPage(Number(e.target.value))}
-          >
-            <option value={12}>Afficher : 12</option>
-            <option value={24}>Afficher : 24</option>
-            <option value={48}>Afficher : 48</option>
-          </select>
+              <Select
+                value={perPage}
+                onChange={(e) => setPerPage(Number(e.target.value))}
+              >
+                <option value={12}>Afficher : 12</option>
+                <option value={24}>Afficher : 24</option>
+                <option value={48}>Afficher : 48</option>
+              </Select>
 
-          <input
-            className="w-full md:w-72 rounded-xl border border-app bg-card-2 px-3 py-2 outline-none focus:ring-2 focus:ring-orange-500/40 text-sm text-app placeholder-gray-500"
-            placeholder="Rechercher un produit..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+              <Input
+                className="sm:w-64"
+                placeholder="Rechercher un produit..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {loading && <div className="mt-6 text-muted">Chargement...</div>}
+          {error && <div className="mt-6 text-red-600">{error}</div>}
+
+          {!loading && !error && filtered.length === 0 && (
+            <div className="mt-6 text-muted">Aucun produit trouvé.</div>
+          )}
+
+          {!loading && !error && (
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filtered.map((p) => (
+                <ProductCard key={p._id} p={p} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {loading && <div className="mt-6 text-muted">Chargement...</div>}
-      {error && <div className="mt-6 text-red-600">{error}</div>}
+function CategoryFilterList({
+  category,
+  setCategory,
+  categories,
+}: {
+  category: string;
+  setCategory: (id: string) => void;
+  categories: Category[];
+}) {
+  const itemCls = (active: boolean) =>
+    `w-full text-left rounded-xl px-3 py-2 text-sm transition ${
+      active
+        ? "bg-accent-500 text-white font-semibold"
+        : "text-soft hover:bg-card-2"
+    }`;
 
-      {!loading && !error && filtered.length === 0 && (
-        <div className="mt-6 text-muted">Aucun produit trouvé.</div>
-      )}
-
-      {!loading && !error && (
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {filtered.map((p) => (
-            <ProductCard key={p._id} p={p} />
-          ))}
-        </div>
-      )}
+  return (
+    <div>
+      <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-widest text-faint">
+        Catégories
+      </div>
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          className={itemCls(category === "")}
+          onClick={() => setCategory("")}
+        >
+          Toutes les catégories
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c._id}
+            type="button"
+            className={itemCls(category === c._id)}
+            onClick={() => setCategory(c._id)}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
