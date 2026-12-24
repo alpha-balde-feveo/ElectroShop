@@ -10,7 +10,7 @@ import { SHOP_WHATSAPP, waUrl } from "../utils/whatsapp";
 import { useCart } from "../context/CartContext";
 import DeliveryOptions from "../components/DeliveryOptions";
 import PriceTag from "../components/PriceTag";
-import { buttonClasses } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();

@@ -53,18 +53,16 @@ export default function TrackOrder() {
   const inputCls = inputBaseClass;
 
   return (
-    <div className="max-w-xl mx-auto py-12">
-      <h1 className="text-3xl md:text-4xl font-extrabold text-center">
-        Suivre <span className="text-accent-600">ma commande</span>
-      </h1>
-      <p className="text-muted text-center mt-3 text-sm">
+    <div className="max-w-xl mx-auto py-6 md:py-10">
+      <h1 className="type-title text-3xl md:text-4xl">Suivre ma commande</h1>
+      <p className="mt-3 text-muted">
         Entrez le numéro de commande (reçu sur la page de confirmation ou dans
         la facture WhatsApp) et le téléphone utilisé lors de la commande.
       </p>
 
       {/* Commandes récentes mémorisées sur cet appareil */}
       {recent.length > 0 && !order && (
-        <div className="mt-8 bg-card border border-app rounded-2xl p-4 text-left">
+        <div className="mt-8 bg-card border border-app rounded-xl p-4 text-left">
           <div className="flex items-center gap-2 text-sm font-semibold text-soft">
             <Clock size={15} />
             Vos commandes récentes sur cet appareil
@@ -97,13 +95,17 @@ export default function TrackOrder() {
 
       <form
         onSubmit={submit}
-        className="mt-8 bg-card border border-app rounded-2xl p-6 space-y-4 text-left"
+        className="mt-8 space-y-4 text-left"
       >
         <div>
-          <label className="block text-sm font-medium mb-1 text-soft">
+          <label
+            htmlFor="reference"
+            className="block text-sm font-medium mb-1 text-soft"
+          >
             N° de commande
           </label>
           <input
+            id="reference"
             className={`${inputCls} font-mono uppercase`}
             value={reference}
             onChange={(e) => setReference(e.target.value)}
@@ -112,10 +114,15 @@ export default function TrackOrder() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1 text-soft">
+          <label
+            htmlFor="telephone"
+            className="block text-sm font-medium mb-1 text-soft"
+          >
             Téléphone
           </label>
           <input
+            id="telephone"
+            autoComplete="tel"
             className={inputCls}
             type="tel"
             value={phone}
@@ -125,7 +132,7 @@ export default function TrackOrder() {
         </div>
 
         {error && (
-          <div className="text-sm text-red-400">
+          <div className="text-sm text-danger">
             {error}
             <div className="mt-2 text-muted">
               Vous ne retrouvez pas votre numéro de commande ?{" "}
@@ -145,7 +152,7 @@ export default function TrackOrder() {
         <button
           type="submit"
           disabled={loading || !reference.trim() || !phone.trim()}
-          className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 disabled:opacity-50 transition"
+          className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-700 disabled:opacity-50 transition"
         >
           <Search size={16} />
           {loading ? "Recherche..." : "Rechercher"}
@@ -153,7 +160,7 @@ export default function TrackOrder() {
       </form>
 
       {order && (
-        <div className="mt-4 text-center">
+        <div className="mt-8">
           <OrderResult order={order} />
         </div>
       )}

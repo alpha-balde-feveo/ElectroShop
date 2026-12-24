@@ -31,14 +31,14 @@ export default function OrderResult({ order }: { order: Order }) {
     <>
       {/* Paiement Wave : QR à scanner */}
       {isWave && (
-        <div className="mt-8 bg-card border border-app rounded-2xl p-6">
+        <div className="mt-8 bg-card border border-app rounded-xl p-6">
           <div className="font-bold text-lg">
             Payez {formatPrice(order.total)} avec Wave
           </div>
           <img
             src={waveQrUrl(order.total)}
             alt="QR code de paiement Wave"
-            className="mx-auto mt-4 h-52 w-52 rounded-2xl bg-white p-2.5"
+            className="mx-auto mt-4 h-52 w-52 rounded-xl bg-white p-2.5"
           />
           <p className="mt-3 text-sm text-muted">
             Ouvrez l'app Wave → « Scanner » → validez le paiement.
@@ -56,14 +56,14 @@ export default function OrderResult({ order }: { order: Order }) {
 
       {/* Retrait boutique : adresse */}
       {isPickup && (
-        <div className="mt-4 bg-card border border-app rounded-2xl p-4 flex items-center gap-3 text-left">
+        <div className="mt-4 bg-card border border-app rounded-xl p-4 flex items-center gap-3 text-left">
           <span className="h-10 w-10 shrink-0 rounded-xl bg-accent-500/15 text-accent-600 grid place-items-center">
             <MapPin size={18} />
           </span>
           <div className="text-sm min-w-0">
-            <div className="font-semibold">GayeTech Store — Dakar</div>
+            <div className="font-semibold">GayeTech Store, Dakar</div>
             <div className="text-muted">
-              Ouvert 7j/7, 9h-20h · {SHOP_WHATSAPP_DISPLAY}
+              Ouvert 7j/7, de 9 h à 20 h. {SHOP_WHATSAPP_DISPLAY}
             </div>
           </div>
         </div>
@@ -71,34 +71,34 @@ export default function OrderResult({ order }: { order: Order }) {
 
       {/* Retrait boutique : code à présenter au comptoir */}
       {isPickup && order.pickupCode && (
-        <div className="mt-4 bg-accent-500/10 border border-accent-500/30 rounded-2xl p-5 text-center">
+        <div className="mt-4 bg-accent-500/10 border border-accent-500/30 rounded-xl p-5 text-center">
           <div className="flex items-center justify-center gap-2 text-accent-600 text-sm font-semibold">
             <KeyRound size={16} />
             Code de retrait à présenter en boutique
           </div>
-          <div className="mt-2 text-3xl font-mono font-extrabold tracking-[0.3em] text-app">
+          <div className="mt-2 type-price text-4xl tracking-[0.15em] text-app">
             {order.pickupCode}
           </div>
         </div>
       )}
 
-      <div className="mt-6 bg-card border border-app rounded-2xl p-6 text-left text-sm">
-        <div className="flex justify-between">
+      <div className="mt-6 bg-card border border-app rounded-xl p-6 text-left text-sm">
+        <div className="flex justify-between gap-4">
           <span className="text-muted">N° de commande</span>
           <span className="font-mono font-medium">
             {order._id.slice(-8).toUpperCase()}
           </span>
         </div>
-        <div className="flex justify-between mt-2">
+        <div className="mt-2 flex justify-between gap-4">
           <span className="text-muted">Client</span>
           <span className="font-medium">{order.customerName}</span>
         </div>
-        <div className="flex justify-between mt-2">
+        <div className="mt-2 flex justify-between gap-4">
           <span className="text-muted">Téléphone</span>
           <span className="font-medium">{order.phone}</span>
         </div>
         {order.shippingMode && (
-          <div className="flex justify-between mt-2">
+          <div className="mt-2 flex justify-between gap-4">
             <span className="text-muted">Réception</span>
             <span className="font-medium">
               {SHIPPING_LABELS[order.shippingMode]}
@@ -106,7 +106,7 @@ export default function OrderResult({ order }: { order: Order }) {
           </div>
         )}
         {order.paymentMethod && (
-          <div className="flex justify-between mt-2">
+          <div className="mt-2 flex justify-between gap-4">
             <span className="text-muted">Paiement</span>
             <span className="font-medium">
               {PAYMENT_LABELS[order.paymentMethod]}
@@ -116,7 +116,7 @@ export default function OrderResult({ order }: { order: Order }) {
 
         <div className="mt-4 pt-4 border-t border-app space-y-1">
           {order.items.map((it, i) => (
-            <div key={i} className="flex justify-between">
+            <div key={i} className="flex justify-between gap-4">
               <span className="text-muted">
                 {it.nameSnapshot} × {it.qty}
               </span>
@@ -131,7 +131,7 @@ export default function OrderResult({ order }: { order: Order }) {
             <span>{formatPrice(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
-            <div className="flex justify-between text-green-400">
+            <div className="flex justify-between text-ok">
               <span>Réduction</span>
               <span>-{formatPrice(order.discount)}</span>
             </div>
@@ -142,18 +142,18 @@ export default function OrderResult({ order }: { order: Order }) {
             </span>
             <span>{formatPrice(order.shippingFee)}</span>
           </div>
-          <div className="flex justify-between font-bold pt-2 border-t border-app">
+          <div className="flex items-baseline justify-between font-bold pt-3 border-t border-app">
             <span>Total</span>
-            <span className="text-accent-600">{formatPrice(order.total)}</span>
+            <span className="type-price text-2xl">{formatPrice(order.total)}</span>
           </div>
         </div>
       </div>
 
       {/* Facture : PDF + partage WhatsApp */}
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <button
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-app-strong bg-card-2 text-sm font-semibold hover-card-2 transition"
+          className="inline-flex items-center gap-2 px-5 min-h-11 rounded-xl border border-app-strong bg-card-2 text-sm font-semibold hover-card-2 transition"
         >
           <Printer size={16} />
           Facture PDF
@@ -162,7 +162,7 @@ export default function OrderResult({ order }: { order: Order }) {
           href={waUrl(buildInvoiceText(order))}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#25D366] text-white text-sm font-semibold hover:brightness-110 transition shadow-lg shadow-green-500/20"
+          className="inline-flex items-center gap-2 px-5 min-h-11 rounded-xl bg-[#25D366] text-ink text-sm font-semibold hover:brightness-105 transition"
         >
           <WhatsAppIcon />
           Partager sur WhatsApp

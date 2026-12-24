@@ -92,22 +92,22 @@ export default function CategoryManager({
   };
 
   const inputCls =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-orange-500/40";
+    "w-full rounded-xl border border-app bg-card px-3 py-2.5 text-sm text-app placeholder:text-[var(--app-faint)]  ";
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-center p-4"
+      className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-[#0b0d14] border border-white/10 text-white rounded-3xl w-full max-w-md p-6 shadow-2xl animate-fade-up"
+        className="bg-app border border-app text-app rounded-xl w-full max-w-md p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-xl font-bold">Catégories</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg hover:bg-white/10 transition"
+            className="p-2 rounded-lg hover-card-2 transition"
             aria-label="Fermer"
           >
             <X size={18} />
@@ -126,19 +126,19 @@ export default function CategoryManager({
           <button
             type="submit"
             disabled={busy || newName.trim().length < 2}
-            className="shrink-0 h-10 w-10 rounded-xl bg-orange-500 hover:bg-orange-400 grid place-items-center transition disabled:opacity-40"
+            className="shrink-0 h-10 w-10 rounded-xl bg-accent-500 hover:bg-accent-700 grid place-items-center transition disabled:opacity-40"
             aria-label="Créer la catégorie"
           >
             <Plus size={18} />
           </button>
         </form>
 
-        {error && <div className="mt-3 text-sm text-red-400">{error}</div>}
+        {error && <div className="mt-3 text-sm text-danger">{error}</div>}
 
         {/* Liste */}
         <div className="mt-4 space-y-1.5 max-h-72 overflow-y-auto pr-1">
           {categories.length === 0 && (
-            <div className="text-sm text-gray-500 text-center py-6">
+            <div className="text-sm text-faint text-center py-6">
               Aucune catégorie.
             </div>
           )}
@@ -146,7 +146,7 @@ export default function CategoryManager({
           {categories.map((c) => (
             <div
               key={c._id}
-              className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5"
+              className="group flex items-center gap-2 rounded-xl border border-app bg-card px-3 py-2.5"
             >
               {editingId === c._id ? (
                 <>
@@ -166,14 +166,14 @@ export default function CategoryManager({
                   <button
                     onClick={() => rename(c._id)}
                     disabled={busy}
-                    className="shrink-0 h-8 w-8 rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 grid place-items-center hover:bg-green-500/25 transition"
+                    className="shrink-0 h-10 w-10 rounded-lg bg-green-500/15 border border-green-500/30 text-ok grid place-items-center hover:bg-green-500/25 transition"
                     aria-label="Valider"
                   >
                     <Check size={14} />
                   </button>
                   <button
                     onClick={() => setEditingId(null)}
-                    className="shrink-0 h-8 w-8 rounded-lg bg-white/5 border border-white/10 text-gray-400 grid place-items-center hover:bg-white/10 transition"
+                    className="shrink-0 h-10 w-10 rounded-lg bg-card border border-app text-muted grid place-items-center hover-card-2 transition"
                     aria-label="Annuler"
                   >
                     <X size={14} />
@@ -184,22 +184,19 @@ export default function CategoryManager({
                   <span className="flex-1 text-sm font-medium truncate">
                     {c.name}
                   </span>
-                  <span className="text-[10px] text-gray-600 font-mono">
-                    /{c.slug}
-                  </span>
                   <button
                     onClick={() => {
                       setEditingId(c._id);
                       setEditName(c.name);
                     }}
-                    className="shrink-0 h-8 w-8 rounded-lg grid place-items-center text-gray-500 hover:bg-white/10 hover:text-white transition opacity-0 group-hover:opacity-100"
+                    className="shrink-0 h-10 w-10 rounded-lg grid place-items-center text-faint hover-card-2 hover-text-app"
                     aria-label="Renommer"
                   >
                     <Pencil size={13} />
                   </button>
                   <button
                     onClick={() => remove(c)}
-                    className="shrink-0 h-8 w-8 rounded-lg grid place-items-center text-gray-500 hover:bg-red-500/15 hover:text-red-400 transition opacity-0 group-hover:opacity-100"
+                    className="shrink-0 h-10 w-10 rounded-lg grid place-items-center text-faint hover:bg-red-500/15 hover:text-danger"
                     aria-label="Supprimer"
                   >
                     <Trash2 size={13} />

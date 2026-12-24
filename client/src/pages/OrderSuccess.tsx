@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { CheckCircle } from "lucide-react";
 import type { Order } from "../types";
+import { LinkButton } from "../components/ui/Button";
 import OrderResult from "../components/OrderResult";
 
 export default function OrderSuccess() {
@@ -10,17 +11,15 @@ export default function OrderSuccess() {
   const isPickup = order?.shippingMode === "PICKUP";
 
   return (
-    <div className="max-w-xl mx-auto text-center py-12">
-      <div className="mx-auto h-20 w-20 rounded-full bg-green-500/15 grid place-items-center">
-        <CheckCircle size={40} className="text-green-400" />
-      </div>
-      <h1 className="text-3xl md:text-4xl font-extrabold mt-6">
-        Commande <span className="text-accent-600">confirmée !</span>
+    <div className="max-w-xl mx-auto py-6 md:py-10">
+      <h1 className="type-title flex items-center gap-3 text-3xl md:text-4xl">
+        <CheckCircle size={34} className="shrink-0 text-ok" />
+        Commande enregistrée
       </h1>
       <p className="text-muted mt-3">
         {isPickup
-          ? "Votre commande vous attend en boutique. Présentez votre nom au comptoir."
-          : "Merci pour votre confiance. Nous vous contacterons rapidement pour la livraison."}
+          ? "Présentez votre code de retrait au comptoir pour récupérer votre commande."
+          : "Merci. Nous vous appelons bientôt pour organiser la livraison."}
       </p>
 
       {order ? (
@@ -38,12 +37,9 @@ export default function OrderSuccess() {
         </p>
       )}
 
-      <Link
-        to="/shop"
-        className="inline-block mt-8 px-7 py-3.5 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20"
-      >
+      <LinkButton to="/shop" size="lg" className="mt-8">
         Retour à la boutique
-      </Link>
+      </LinkButton>
     </div>
   );
 }

@@ -152,16 +152,16 @@ export default function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-[18vh] px-4"
+      className="fixed inset-0 z-[60] bg-black/50 flex items-start justify-center pt-[18vh] px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#0b0d14]/95 border border-white/10 shadow-2xl overflow-hidden animate-fade-up"
+        className="w-full max-w-lg rounded-xl bg-app border border-app overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Input */}
-        <div className="flex items-center gap-3 px-4 border-b border-white/10">
-          <Search size={16} className="text-gray-500 shrink-0" />
+        <div className="flex items-center gap-3 px-4 border-b border-app">
+          <Search size={16} className="text-faint shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -171,9 +171,9 @@ export default function CommandPalette({
             }}
             onKeyDown={onKeyDown}
             placeholder="Rechercher une action ou un produit..."
-            className="w-full bg-transparent py-4 text-sm text-white placeholder-gray-500 outline-none"
+            className="w-full bg-transparent py-4 text-sm text-app placeholder:text-[var(--app-faint)] "
           />
-          <kbd className="shrink-0 text-[10px] text-gray-500 border border-white/15 rounded px-1.5 py-0.5">
+          <kbd className="shrink-0 text-[10px] text-faint border border-app-strong rounded px-1.5 py-0.5">
             ESC
           </kbd>
         </div>
@@ -181,7 +181,7 @@ export default function CommandPalette({
         {/* Résultats */}
         <div className="max-h-72 overflow-y-auto p-2">
           {items.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-gray-500">
+            <div className="px-3 py-8 text-center text-sm text-faint">
               Aucun résultat pour « {query} »
             </div>
           )}
@@ -193,28 +193,28 @@ export default function CommandPalette({
               onMouseEnter={() => setIndex(i)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-left transition ${
                 i === index
-                  ? "bg-orange-500/15 text-white"
-                  : "text-gray-400 hover:bg-white/5"
+                  ? "bg-card-2 text-app"
+                  : "text-muted hover-card-2"
               }`}
             >
               <span
                 className={`h-8 w-8 rounded-lg grid place-items-center border ${
                   i === index
-                    ? "bg-orange-500 border-orange-500 text-white"
-                    : "bg-white/5 border-white/10"
+                    ? "bg-accent-500 border-accent-500 text-white"
+                    : "bg-card border-app"
                 }`}
               >
                 {it.icon}
               </span>
               <span className="flex-1 truncate">{it.label}</span>
               {it.hint && (
-                <span className="text-[11px] text-gray-600">{it.hint}</span>
+                <span className="text-[11px] text-faint">{it.hint}</span>
               )}
             </button>
           ))}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-white/10 text-[11px] text-gray-600 flex gap-4">
+        <div className="px-4 py-2.5 border-t border-app text-[11px] text-faint flex gap-4">
           <span>↑↓ naviguer</span>
           <span>↵ sélectionner</span>
           <span>esc fermer</span>

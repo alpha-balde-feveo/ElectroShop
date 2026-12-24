@@ -7,7 +7,8 @@ import type { Order } from "../types";
 import { formatPrice } from "../utils/format";
 import { buildInvoiceText, waUrl } from "../utils/whatsapp";
 import InvoicePrint from "../components/InvoicePrint";
-import { STATUS_LABELS, StatusBadge } from "./status";
+import { StatusBadge } from "./status";
+import { STATUS_LABELS } from "./statusLabels";
 
 export default function AdminOrderDetail() {
   const { id } = useParams<{ id: string }>();
@@ -41,26 +42,26 @@ export default function AdminOrderDetail() {
     }
   };
 
-  if (error) return <div className="text-red-400">{error}</div>;
-  if (!order) return <div className="text-gray-400">Chargement...</div>;
+  if (error) return <div className="text-danger">{error}</div>;
+  if (!order) return <div className="text-muted">Chargement...</div>;
 
   return (
     <div>
       <Link
         to="/admin/orders"
-        className="text-sm text-gray-500 hover:text-white transition"
+        className="text-sm text-faint hover-text-app transition"
       >
-        ← Retour aux commandes
+        Retour aux commandes
       </Link>
 
       <div className="flex flex-wrap items-center gap-3 mt-2 mb-6">
-        <h1 className="text-2xl font-bold">Commande</h1>
+        <h1 className="type-title text-2xl">Commande</h1>
         <StatusBadge status={order.status} />
 
         <div className="ml-auto flex gap-2">
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/15 bg-white/5 text-sm font-medium hover:bg-white/10 transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-app-strong bg-card text-sm font-medium hover-card-2 transition"
           >
             <Printer size={15} />
             Facture PDF
@@ -69,9 +70,9 @@ export default function AdminOrderDetail() {
             href={waUrl(buildInvoiceText(order), order.phone)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] text-white text-sm font-semibold hover:brightness-110 transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#25D366] text-ink text-sm font-semibold hover:brightness-110 transition"
           >
-            📱 Envoyer au client
+            Envoyer au client
           </a>
         </div>
       </div>
@@ -79,17 +80,17 @@ export default function AdminOrderDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Articles */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6">
+          <div className="bg-card border border-app rounded-xl p-6">
             <h2 className="font-bold mb-4">Articles</h2>
             <div className="space-y-2 text-sm">
               {order.items.map((it, i) => (
                 <div
                   key={i}
-                  className="flex justify-between py-2 border-b border-white/10 last:border-0"
+                  className="flex justify-between py-2 border-b border-app last:border-0"
                 >
                   <span>
                     {it.nameSnapshot}{" "}
-                    <span className="text-gray-500">× {it.qty}</span>
+                    <span className="text-faint">× {it.qty}</span>
                   </span>
                   <span className="font-medium">
                     {formatPrice(it.priceSnapshot * it.qty)}
@@ -98,30 +99,32 @@ export default function AdminOrderDetail() {
               ))}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-white/10 space-y-1 text-sm">
+            <div className="mt-4 pt-4 border-t border-app space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-400">Sous-total</span>
+                <span className="text-muted">Sous-total</span>
                 <span>{formatPrice(order.subtotal)}</span>
               </div>
               {order.discount > 0 && (
-                <div className="flex justify-between text-green-400">
+                <div className="flex justify-between text-ok">
                   <span>Réduction {order.promoCode && `(${order.promoCode})`}</span>
                   <span>-{formatPrice(order.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-gray-400">Livraison</span>
-                <span>{formatPrice(order.shippingFee)}</span>
+                <span className="text-muted">Livraison</span>
+                <span>
+                  {order.shippingFee ? formatPrice(order.shippingFee) : "Gratuit"}
+                </span>
               </div>
-              <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10">
+              <div className="flex justify-between font-bold text-base pt-2 border-t border-app">
                 <span>Total</span>
-                <span className="text-orange-400">{formatPrice(order.total)}</span>
+                <span className="type-price text-2xl">{formatPrice(order.total)}</span>
               </div>
             </div>
           </div>
 
           {/* Statut */}
-          <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6">
+          <div className="bg-card border border-app rounded-xl p-6">
             <h2 className="font-bold mb-4">Changer le statut</h2>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(STATUS_LABELS) as Order["status"][]).map((s) => (
@@ -129,10 +132,10 @@ export default function AdminOrderDetail() {
                   key={s}
                   onClick={() => updateStatus(s)}
                   disabled={updating || s === order.status}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
+                  className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${
                     s === order.status
-                      ? "bg-orange-500 text-white border-orange-500"
-                      : "border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-50"
+                      ? "bg-accent-500 text-white border-accent-500"
+                      : "border-app-strong bg-card hover-card-2 disabled:opacity-50"
                   }`}
                 >
                   {STATUS_LABELS[s]}
@@ -143,59 +146,59 @@ export default function AdminOrderDetail() {
         </div>
 
         {/* Client */}
-        <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6 h-fit text-sm">
+        <div className="bg-card border border-app rounded-xl p-6 h-fit text-sm">
           <h2 className="font-bold mb-4">Client</h2>
           <div className="space-y-3">
             <div>
-              <div className="text-gray-500">Nom</div>
+              <div className="text-faint">Nom</div>
               <div className="font-medium">{order.customerName}</div>
             </div>
             <div>
-              <div className="text-gray-500">Téléphone</div>
+              <div className="text-faint">Téléphone</div>
               <a
                 href={`tel:${order.phone}`}
-                className="font-medium text-orange-400"
+                className="font-medium text-link"
               >
                 {order.phone}
               </a>
             </div>
             {order.shippingMode && (
               <div>
-                <div className="text-gray-500">Réception</div>
+                <div className="text-faint">Réception</div>
                 <div className="font-medium">
                   {order.shippingMode === "PICKUP"
-                    ? "🏬 Retrait en boutique"
+                    ? "Retrait en boutique"
                     : order.shippingMode === "EXPRESS"
-                    ? "⚡ Livraison express (24h)"
-                    : "🚚 Livraison standard"}
+                    ? "Livraison express (24h)"
+                    : "Livraison standard"}
                 </div>
               </div>
             )}
             {order.shippingMode === "PICKUP" && order.pickupCode && (
-              <div className="rounded-xl bg-orange-500/10 border border-orange-500/30 px-3 py-2.5">
-                <div className="text-orange-400 text-xs font-semibold">
+              <div className="rounded-xl bg-accent-500/10 border border-accent-500/30 px-3 py-2.5">
+                <div className="text-link text-xs font-semibold">
                   Code de retrait à vérifier
                 </div>
-                <div className="text-2xl font-mono font-extrabold tracking-[0.2em] mt-0.5">
+                <div className="text-2xl type-price tracking-[0.15em] mt-0.5">
                   {order.pickupCode}
                 </div>
               </div>
             )}
             {order.paymentMethod && (
               <div>
-                <div className="text-gray-500">Paiement</div>
+                <div className="text-faint">Paiement</div>
                 <div className="font-medium">
                   {order.paymentMethod === "WAVE"
-                    ? "🌊 Wave (QR code)"
+                    ? "Wave (QR code)"
                     : order.paymentMethod === "CASH_ON_SITE"
-                    ? "💵 Espèces sur place"
-                    : "📦 À la livraison"}
+                    ? "Espèces sur place"
+                    : "À la livraison"}
                 </div>
               </div>
             )}
             {order.shippingMode !== "PICKUP" && (
               <div>
-                <div className="text-gray-500">Adresse</div>
+                <div className="text-faint">Adresse</div>
                 <div className="font-medium">
                   {order.address}, {order.city}
                 </div>
@@ -203,13 +206,13 @@ export default function AdminOrderDetail() {
             )}
             {order.notes && (
               <div>
-                <div className="text-gray-500">Notes</div>
+                <div className="text-faint">Notes</div>
                 <div className="font-medium">{order.notes}</div>
               </div>
             )}
             {order.createdAt && (
               <div>
-                <div className="text-gray-500">Date</div>
+                <div className="text-faint">Date</div>
                 <div className="font-medium">
                   {new Date(order.createdAt).toLocaleString("fr-FR")}
                 </div>

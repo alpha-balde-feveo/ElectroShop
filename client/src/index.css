@@ -34,6 +34,7 @@
   --app-text-soft: #3b475c;
   --app-muted: #556178;
   --app-faint: #646f85;
+  --app-bar: #c0cfe8;
   --app-link: #34528f;
   --app-ok: #0b7a43;
   --app-danger: #c62828;
@@ -51,6 +52,7 @@
   --app-text-soft: #d8deea;
   --app-muted: #b3bdd0;
   --app-faint: #98a4bb;
+  --app-bar: #3b4c70;
   --app-link: #a9c1ec;
   --app-ok: #6fdc9f;
   --app-danger: #ff9a94;
@@ -61,23 +63,6 @@
 /* L'accent foncé n'est pas lisible en texte sur fond sombre */
 [data-theme="dark"] :is(.text-accent-600, .hover\:text-accent-600:hover) {
   color: var(--app-link);
-}
-
-/* Zone toujours sombre quel que soit le thème, réservée à l'admin (AdminLayout, AdminLogin).
-   ⚠️ Le storefront client (Home comprise) n'en dépend plus depuis la refonte claire — ne pas
-   retoucher ces valeurs sans vérifier l'impact sur l'admin. */
-.dark-scope {
-  --app-bg: #05060a;
-  --app-surface: rgba(255, 255, 255, 0.04);
-  --app-surface-2: rgba(255, 255, 255, 0.08);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
-  --app-text: #ffffff;
-  --app-text-soft: #d1d5db;
-  --app-muted: #9ca3af;
-  --app-faint: #6b7280;
-  --app-card-shadow: none;
-  color-scheme: dark;
 }
 
 /* Utilitaires liés au thème */
@@ -227,127 +212,10 @@ option {
   }
 }
 
-/* ===== Animations ===== */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-14px);
-  }
-}
-
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-6deg);
-  }
-  50% {
-    transform: translateY(-20px) rotate(-3deg);
-  }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulse-glow {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.animate-float {
-  animation: float 5s ease-in-out infinite;
-}
-.animate-float-slow {
-  animation: float-slow 7s ease-in-out infinite;
-}
-.animate-fade-up {
-  animation: fade-up 0.7s ease-out both;
-}
-.animate-marquee {
-  animation: marquee 30s linear infinite;
-}
-.animate-spin-slow {
-  animation: spin-slow 14s linear infinite;
-}
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
-}
-
-.delay-100 {
-  animation-delay: 100ms;
-}
-.delay-200 {
-  animation-delay: 200ms;
-}
-.delay-300 {
-  animation-delay: 300ms;
-}
-.delay-500 {
-  animation-delay: 500ms;
-}
-
 /* ===== Utilitaires design ===== */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 .scrollbar-hide {
   scrollbar-width: none;
-}
-
-/* Fond "mesh gradient" du hero */
-.bg-mesh {
-  background-color: #05060a;
-  background-image:
-    radial-gradient(at 15% 20%, rgba(249, 115, 22, 0.22) 0, transparent 45%),
-    radial-gradient(at 85% 15%, rgba(59, 130, 246, 0.18) 0, transparent 45%),
-    radial-gradient(at 70% 85%, rgba(168, 85, 247, 0.16) 0, transparent 45%),
-    radial-gradient(at 25% 90%, rgba(249, 115, 22, 0.1) 0, transparent 40%);
-}
-
-/* Grille discrète en overlay */
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-/* Texte avec contour (style éditorial) — suit le thème */
-.text-outline {
-  -webkit-text-stroke: 1.5px
-    color-mix(in srgb, var(--app-text) 28%, transparent);
-  color: transparent;
 }

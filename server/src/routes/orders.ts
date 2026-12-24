@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import mongoose from "mongoose";
@@ -8,9 +9,11 @@ import { OrderModel } from "../models/Order";
 import { ProductModel } from "../models/Product";
 import { PromoCodeModel } from "../models/PromoCode";
 import { clientIpKey } from "../utils/clientIp";
+import { requireObjectId } from "../utils/http";
 import { releaseStock, reserveStock } from "../utils/stock";
 
 const router = Router();
+router.param("id", requireObjectId);
 
 /** Numéro sénégalais : 9 chiffres commençant par 7, indicatif 221 optionnel. */
 function isValidSenegalPhone(phone: string): boolean {
@@ -26,7 +29,7 @@ function localPhoneDigits(phone: string): string {
 
 /** Code de retrait à 6 chiffres, non-devinable, vérifié par le staff en boutique. */
 function generatePickupCode(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 // 20 recherches / 15 min par IP — évite l'énumération automatisée de commandes.
@@ -61,7 +64,7 @@ const createOrderLimiter = rateLimit({
 
 const createOrderSchema = z
   .object({
-    customerName: z.string().min(2),
+    customerName: z.string().trim().min(2, "Indiquez votre nom complet"),
     phone: z
       .string()
       .refine(isValidSenegalPhone, {
@@ -173,18 +176,18 @@ router.post(
 
     for (const item of data.items) {
       if (!mongoose.Types.ObjectId.isValid(item.productId)) {
-        res.status(400).json({ message: "Invalid productId" });
+        res.status(400).json({ message: "Produit invalide" });
         return;
       }
 
       const product = await ProductModel.findById(item.productId);
       if (!product) {
-        res.status(404).json({ message: "Product not found" });
+        res.status(404).json({ message: "Un produit de votre panier n'est plus en vente" });
         return;
       }
 
       if (product.stock < item.qty) {
-        res.status(400).json({ message: `Insufficient stock for ${product.name}` });
+        res.status(400).json({ message: `Stock insuffisant pour ${product.name}` });
         return;
       }
 
@@ -206,12 +209,12 @@ router.post(
     if (promoCode) {
       const promo = await PromoCodeModel.findOne({ code: promoCode, active: true });
       if (!promo) {
-        res.status(400).json({ message: "Invalid promo code" });
+        res.status(400).json({ message: "Code promo invalide" });
         return;
       }
 
       if (promo.expiry && promo.expiry.getTime() < Date.now()) {
-        res.status(400).json({ message: "Promo code expired" });
+        res.status(400).json({ message: "Ce code promo a expiré" });
         return;
       }
 
@@ -265,8 +268,8 @@ router.post(
   lookupLimiter,
   asyncHandler(async (req, res) => {
     const schema = z.object({
-      reference: z.string().min(4),
-      phone: z.string().min(4)
+      reference: z.string().min(4, "Numéro de commande incomplet"),
+      phone: z.string().min(4, "Numéro de téléphone incomplet")
     });
     const { reference, phone } = schema.parse(req.body);
 
@@ -315,7 +318,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const order = await OrderModel.findById(req.params.id);
     if (!order) {
-      res.status(404).json({ message: "Order not found" });
+      res.status(404).json({ message: "Commande introuvable" });
       return;
     }
     res.json(order);
@@ -335,7 +338,7 @@ router.put(
 
     const order = await OrderModel.findById(req.params.id);
     if (!order) {
-      res.status(404).json({ message: "Order not found" });
+      res.status(404).json({ message: "Commande introuvable" });
       return;
     }
     if (order.status === status) {

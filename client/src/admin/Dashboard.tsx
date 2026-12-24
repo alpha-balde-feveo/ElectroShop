@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Clock,
-  ShoppingBag,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
-import type React from "react";
+import { ArrowUpRight } from "lucide-react";
 import { api } from "../api/http";
 import type { Order, Product } from "../types";
 import { formatPrice } from "../utils/format";
@@ -34,30 +25,17 @@ const PERIOD_LABELS: Record<Period, string> = {
   year: "Année",
 };
 
-const TREND_LABELS: Record<Period, string> = {
-  week: "vs sem. passée",
-  month: "vs 6 sem. préc.",
-  year: "vs année préc.",
+const PERIOD_TEXT: Record<Period, string> = {
+  week: "sur 7 jours",
+  month: "sur 6 semaines",
+  year: "sur 12 mois",
 };
 
-/** Compteur animé (ease-out cubic) */
-function useCountUp(target: number, duration = 900): number {
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    let raf = 0;
-    const start = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
-      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
-
-  return value;
-}
+const TREND_LABELS: Record<Period, string> = {
+  week: "par rapport aux 7 jours précédents",
+  month: "par rapport aux 6 semaines précédentes",
+  year: "par rapport aux 12 mois précédents",
+};
 
 /** Format compact : 78 000 → "78k", 1 250 000 → "1,3M" */
 function compact(n: number): string {
@@ -187,9 +165,9 @@ export default function AdminDashboard() {
     return { days, prevTotal };
   }, [orders, period]);
 
-  const weekTotal = days.reduce((s, d) => s + d.total, 0);
+  const periodTotal = days.reduce((s, d) => s + d.total, 0);
   const trend =
-    prevTotal > 0 ? Math.round(((weekTotal - prevTotal) / prevTotal) * 100) : null;
+    prevTotal > 0 ? Math.round(((periodTotal - prevTotal) / prevTotal) * 100) : null;
 
   const pending = orders.filter((o) => o.status === "PENDING").length;
   const lowStockProducts = products
@@ -198,12 +176,8 @@ export default function AdminDashboard() {
     .slice(0, 5);
   const recentOrders = orders.slice(0, 5);
 
-  const revenue = useCountUp(stats?.revenue ?? 0);
-  const ordersCount = useCountUp(stats?.ordersCount ?? 0, 700);
-  const pendingCount = useCountUp(pending, 700);
-
-  if (error) return <div className="text-red-400">{error}</div>;
-  if (!stats) return <div className="text-gray-400">Chargement...</div>;
+  if (error) return <div className="text-danger">{error}</div>;
+  if (!stats) return <div className="text-muted">Chargement...</div>;
 
   const today = new Date().toLocaleDateString("fr-FR", {
     weekday: "long",
@@ -215,144 +189,88 @@ export default function AdminDashboard() {
 
   const changePeriod = (p: Period) => {
     setPeriod(p);
-    // Sélectionne la période en cours (dernier immeuble)
+    // Sélectionne la période en cours (dernière barre)
     setSelectedDay(p === "year" ? 11 : p === "month" ? 5 : 6);
   };
 
   return (
     <div>
-      {/* En-tête */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-sm text-gray-500 capitalize">{today}</div>
-          <h1 className="mt-1 text-3xl md:text-4xl font-extrabold">
-            Bonjour <span className="text-outline ml-2">Pilotage</span>
-          </h1>
+          <h1 className="type-title text-3xl md:text-4xl">Tableau de bord</h1>
+          <p className="mt-1 text-muted first-letter:uppercase">{today}</p>
         </div>
         <Link
           to="/admin/products?new=1"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 text-sm font-semibold transition shadow-lg shadow-orange-500/20"
+          className="inline-flex min-h-11 items-center rounded-xl bg-accent-500 px-5 text-sm font-semibold text-white hover:bg-accent-700"
         >
-          + Nouveau produit
+          Ajouter un produit
         </Link>
       </div>
 
-      {/* KPIs */}
-      <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* ===== SKYLINE DU CHIFFRE D'AFFAIRES ===== */}
-        <div className="sm:col-span-2 relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-orange-500/15 via-white/[0.04] to-white/[0.02] p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-gray-400 flex items-center gap-2">
-              <Wallet size={15} className="text-orange-400" />
-              Chiffre d'affaires
-            </span>
-
-            <div className="flex items-center gap-2">
-              {/* Tendance vs période précédente */}
-              {trend !== null && (
-                <span
-                  className={`text-[11px] font-semibold flex items-center gap-1 px-2 py-1 rounded-full border ${
-                    trend >= 0
-                      ? "text-green-400 bg-green-500/10 border-green-500/30"
-                      : "text-red-400 bg-red-500/10 border-red-500/30"
-                  }`}
-                >
-                  {trend >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                  {trend >= 0 ? "+" : ""}
-                  {trend}% {TREND_LABELS[period]}
-                </span>
-              )}
-
-              {/* Sélecteur de période */}
-              <div className="flex rounded-full border border-white/10 bg-white/5 p-0.5">
-                {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => changePeriod(p)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-semibold transition ${
-                      period === p
-                        ? "bg-orange-500 text-white"
-                        : "text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    {PERIOD_LABELS[p]}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-1 flex flex-col md:flex-row md:items-end gap-4 justify-between">
-            {/* Lecture simple à gauche */}
-            <div className="shrink-0">
-              <div className="text-3xl font-extrabold tabular-nums">
-                {formatPrice(revenue)}
-              </div>
-              <div className="text-[11px] text-gray-500 mt-0.5">
-                {formatPrice(weekTotal)} sur la période affichée
-              </div>
-
-              {/* Détail de la période survolée */}
-              <div className="mt-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 min-w-[180px]">
-                <div className="text-[11px] uppercase tracking-widest text-gray-500 capitalize">
-                  {sel.isToday
-                    ? period === "week"
-                      ? "Aujourd'hui"
-                      : "En cours"
-                    : period === "week"
-                    ? `${sel.label} ${sel.dateLabel}`
-                    : sel.dateLabel}
-                </div>
-                <div className="mt-0.5 text-lg font-extrabold text-orange-400 tabular-nums">
-                  {formatPrice(sel.total)}
-                </div>
-                <div className="text-[11px] text-gray-500">
-                  {sel.count} commande{sel.count > 1 ? "s" : ""}
-                </div>
-              </div>
-            </div>
-
-            {/* La ville isométrique */}
-            <RevenueSkyline
-              days={days}
-              selected={selectedDay}
-              onSelect={setSelectedDay}
-            />
-          </div>
-        </div>
-
-        <KpiCard
-          label="Commandes"
-          value={String(ordersCount)}
-          icon={<ShoppingBag size={15} className="text-blue-400" />}
+      {/* Ce qui demande une action, puis les totaux */}
+      <dl className="mt-8 grid grid-cols-2 border-y border-app lg:grid-cols-4">
+        <Kpi label="Commandes en attente" value={String(pending)} to="/admin/orders" />
+        <Kpi
+          label="Produits en stock faible"
+          value={String(stats.lowStock)}
+          to="/admin/products"
+          alert={stats.lowStock > 0}
+        />
+        <Kpi label="Commandes au total" value={String(stats.ordersCount)} to="/admin/orders" />
+        <Kpi
+          label="Ventes, hors annulations"
+          value={formatPrice(stats.revenue)}
           to="/admin/orders"
         />
-        <div className="grid grid-rows-2 gap-4">
-          <MiniKpi
-            label="En attente"
-            value={String(pendingCount)}
-            icon={<Clock size={14} className="text-yellow-400" />}
-            to="/admin/orders"
-          />
-          <MiniKpi
-            label="Stock faible"
-            value={String(stats.lowStock)}
-            icon={<AlertTriangle size={14} className="text-red-400" />}
-            to="/admin/products"
-            alert={stats.lowStock > 0}
-          />
+      </dl>
+
+      {/* Ventes par période */}
+      <section className="mt-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="type-title text-xl">Ventes</h2>
+          <div className="flex rounded-xl border border-app-strong p-1">
+            {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => changePeriod(p)}
+                aria-pressed={period === p}
+                className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${
+                  period === p ? "bg-accent-500 text-white" : "text-muted hover-text-app"
+                }`}
+              >
+                {PERIOD_LABELS[p]}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+        <p className="mt-2 text-muted">
+          <span className="type-price text-2xl text-app">{formatPrice(periodTotal)}</span>{" "}
+          {PERIOD_TEXT[period]}
+          {trend !== null &&
+            `, ${trend >= 0 ? "+" : ""}${trend} % ${TREND_LABELS[period]}`}
+        </p>
+        <SalesChart days={days} selected={selectedDay} onSelect={setSelectedDay} />
+        {/* Détail de la barre choisie : même information au clavier et au doigt */}
+        <p aria-live="polite" className="mt-3 text-sm text-muted">
+          <span className="font-semibold text-app">
+            {sel.dateLabel}
+            {sel.isToday && (period === "week" ? " (aujourd'hui)" : " (en cours)")}
+          </span>{" "}
+          : {formatPrice(sel.total)}, {sel.count} commande{sel.count > 1 ? "s" : ""}
+        </p>
+      </section>
 
       {/* Listes */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Commandes récentes */}
-        <div className="lg:col-span-2 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="lg:col-span-2 rounded-xl border border-app bg-card p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Commandes récentes</h2>
             <Link
               to="/admin/orders"
-              className="text-xs text-gray-500 hover:text-orange-400 inline-flex items-center gap-1 transition"
+              className="text-xs text-faint hover:text-accent-600 inline-flex items-center gap-1 transition"
             >
               Tout voir <ArrowUpRight size={12} />
             </Link>
@@ -360,7 +278,7 @@ export default function AdminDashboard() {
 
           <div className="mt-4 space-y-2">
             {recentOrders.length === 0 && (
-              <div className="text-sm text-gray-500 py-6 text-center">
+              <div className="text-sm text-faint py-6 text-center">
                 Aucune commande pour le moment.
               </div>
             )}
@@ -368,23 +286,23 @@ export default function AdminDashboard() {
               <Link
                 key={o._id}
                 to={`/admin/orders/${o._id}`}
-                className="flex items-center gap-4 rounded-2xl border border-transparent hover:border-white/10 hover:bg-white/[0.04] px-3 py-2.5 transition"
+                className="flex items-center gap-4 rounded-xl border border-transparent hover:border-[var(--app-border-strong)] hover-card-2 px-3 py-2.5 transition"
               >
-                <span className="h-9 w-9 rounded-full bg-white/5 border border-white/10 grid place-items-center text-xs font-bold text-gray-400">
+                <span className="h-9 w-9 rounded-xl bg-card border border-app grid place-items-center text-xs font-bold text-muted">
                   {o.customerName.slice(0, 2).toUpperCase()}
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold truncate">
                     {o.customerName}
                   </span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-xs text-faint">
                     {o.items.length} article{o.items.length > 1 ? "s" : ""} ·{" "}
                     {o.createdAt
                       ? new Date(o.createdAt).toLocaleDateString("fr-FR")
                       : ""}
                   </span>
                 </span>
-                <span className="text-sm font-bold text-orange-400 whitespace-nowrap">
+                <span className="type-price text-lg">
                   {formatPrice(o.total)}
                 </span>
                 <StatusBadge status={o.status} />
@@ -394,12 +312,12 @@ export default function AdminDashboard() {
         </div>
 
         {/* Alertes stock */}
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-xl border border-app bg-card p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Alertes stock</h2>
             <Link
               to="/admin/products"
-              className="text-xs text-gray-500 hover:text-orange-400 inline-flex items-center gap-1 transition"
+              className="text-xs text-faint hover:text-accent-600 inline-flex items-center gap-1 transition"
             >
               Gérer <ArrowUpRight size={12} />
             </Link>
@@ -407,28 +325,26 @@ export default function AdminDashboard() {
 
           <div className="mt-4 space-y-2">
             {lowStockProducts.length === 0 && (
-              <div className="text-sm text-gray-500 py-6 text-center">
-                Tout va bien, aucun stock critique. ✅
+              <div className="text-sm text-faint py-6 text-center">
+                Tout va bien, aucun stock critique.
               </div>
             )}
             {lowStockProducts.map((p) => (
               <div
                 key={p._id}
-                className="flex items-center gap-3 rounded-2xl px-2 py-2"
+                className="flex items-center gap-3 rounded-xl px-2 py-2"
               >
                 <img
                   src={buildImageUrl(p.images?.[0]?.url)}
                   alt=""
-                  className="h-10 w-10 rounded-lg object-cover bg-white/10"
+                  className="h-10 w-10 rounded-lg object-contain bg-photo"
                 />
                 <span className="flex-1 min-w-0 text-sm font-medium truncate">
                   {p.name}
                 </span>
                 <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                    p.stock === 0
-                      ? "bg-red-500/15 text-red-400 border-red-500/30"
-                      : "bg-yellow-500/15 text-yellow-400 border-yellow-500/30"
+                  className={`whitespace-nowrap text-sm font-semibold ${
+                    p.stock === 0 ? "text-danger" : "text-app"
                   }`}
                 >
                   {p.stock} restant{p.stock > 1 ? "s" : ""}
@@ -442,11 +358,8 @@ export default function AdminDashboard() {
   );
 }
 
-/* =====================================================================
-   SKYLINE ISOMÉTRIQUE — chaque jour est un immeuble, hauteur = CA du jour.
-   Survolez un immeuble pour lire son détail. Balise pulsante = record.
-   ===================================================================== */
-function RevenueSkyline({
+/** Barres des ventes : hauteur proportionnelle, depuis zéro. */
+function SalesChart({
   days,
   selected,
   onSelect,
@@ -455,220 +368,65 @@ function RevenueSkyline({
   selected: number;
   onSelect: (i: number) => void;
 }) {
-  const K = 0.866; // cos(30°)
-  const W = 44; // largeur d'un immeuble
-  const D = 44; // profondeur
-  const GAP = 62; // espacement le long de la rue
-  const HMAX = 120; // hauteur du record
-
   const max = Math.max(...days.map((d) => d.total), 1);
-  const bestIndex = days.reduce(
-    (best, d, i) => (d.total > days[best].total ? i : best),
-    0
-  );
-  const hasRevenue = days.some((d) => d.total > 0);
-
-  const proj = (x: number, y: number, z: number): [number, number] => [
-    (x - y) * K,
-    (x + y) * 0.5 - z,
-  ];
-
-  type Building = {
-    top: string;
-    front: string;
-    right: string;
-    base: string;
-    labelPos: [number, number];
-    valuePos: [number, number];
-    beaconPos: [number, number];
-    h: number;
-  };
-
-  const pts: [number, number][] = [];
-  const P = (x: number, y: number, z: number): string => {
-    const p = proj(x, y, z);
-    pts.push(p);
-    return `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-  };
-
-  const buildings: Building[] = days.map((d, i) => {
-    const bx = i * GAP;
-    const h = d.total === 0 ? 5 : 16 + (d.total / max) * HMAX;
-
-    // Coins du toit et du sol
-    const top = [P(bx, 0, h), P(bx + W, 0, h), P(bx + W, D, h), P(bx, D, h)].join(" ");
-    const front = [P(bx, D, h), P(bx + W, D, h), P(bx + W, D, 0), P(bx, D, 0)].join(" ");
-    const right = [P(bx + W, 0, h), P(bx + W, D, h), P(bx + W, D, 0), P(bx + W, 0, 0)].join(" ");
-    const m = 7; // marge du socle
-    const base = [
-      P(bx - m, -m, 0),
-      P(bx + W + m, -m, 0),
-      P(bx + W + m, D + m, 0),
-      P(bx - m, D + m, 0),
-    ].join(" ");
-
-    const labelPos = proj(bx + W / 2, D + 22, 0);
-    const valuePos = proj(bx + W / 2, D / 2, h + 14);
-    const beaconPos = proj(bx + W / 2, D / 2, h + 30);
-    pts.push(labelPos, valuePos, beaconPos);
-
-    return { top, front, right, base, labelPos, valuePos, beaconPos, h };
-  });
-
-  // ViewBox ajusté aux points calculés
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const minX = Math.min(...xs) - 10;
-  const minY = Math.min(...ys) - 10;
-  const vbW = Math.max(...xs) - minX + 10;
-  const vbH = Math.max(...ys) - minY + 14;
 
   return (
-    <svg
-      viewBox={`${minX} ${minY} ${vbW} ${vbH}`}
-      className="w-full md:max-w-[430px] select-none"
-      role="img"
-      aria-label="Chiffre d'affaires par jour, en immeubles"
-    >
-      {buildings.map((b, i) => {
-        const d = days[i];
-        const active = i === selected;
-        const empty = d.total === 0;
-
-        const topC = empty ? "#334155" : active ? "#fdba74" : "#fb923c";
-        const frontC = empty ? "#1e293b" : active ? "#f97316" : "#ea580c";
-        const rightC = empty ? "#0f172a" : active ? "#c2410c" : "#9a3412";
-
-        return (
-          <g
-            key={i}
-            onMouseEnter={() => onSelect(i)}
-            onClick={() => onSelect(i)}
-            className="cursor-pointer"
-            style={{ opacity: 0, animation: `fade-up 0.5s ease-out ${i * 90}ms forwards` }}
-          >
-            {/* Socle */}
-            <polygon
-              points={b.base}
-              fill={active ? "rgba(249,115,22,0.14)" : "rgba(255,255,255,0.04)"}
-              stroke={active ? "rgba(249,115,22,0.5)" : "rgba(255,255,255,0.08)"}
-              strokeWidth="1"
-            />
-
-            {/* Immeuble */}
-            <polygon points={b.right} fill={rightC} />
-            <polygon points={b.front} fill={frontC} />
-            <polygon
-              points={b.top}
-              fill={topC}
-              stroke={active ? "#fff" : "transparent"}
-              strokeOpacity="0.4"
-              strokeWidth="1"
-            />
-
-            {/* Montant au sommet */}
-            {!empty && (
-              <text
-                x={b.valuePos[0]}
-                y={b.valuePos[1]}
-                textAnchor="middle"
-                fontSize="11"
-                fontWeight="800"
-                fill={active ? "#ffffff" : "#d1d5db"}
-                fontFamily="ui-monospace, monospace"
-              >
-                {compact(d.total)}
-              </text>
-            )}
-
-            {/* Balise du record */}
-            {hasRevenue && i === bestIndex && (
-              <g>
-                <circle
-                  cx={b.beaconPos[0]}
-                  cy={b.beaconPos[1]}
-                  r="4"
-                  fill="#fbbf24"
-                  className="animate-ping"
-                  style={{ transformOrigin: `${b.beaconPos[0]}px ${b.beaconPos[1]}px` }}
+    <div className="mt-6 flex gap-1 sm:gap-3">
+      {days.map((d, i) => (
+        <button
+          key={d.dateLabel}
+          type="button"
+          onClick={() => onSelect(i)}
+          onMouseEnter={() => onSelect(i)}
+          onFocus={() => onSelect(i)}
+          aria-label={`${d.dateLabel} : ${formatPrice(d.total)}, ${d.count} commande${d.count > 1 ? "s" : ""}`}
+          className="flex min-w-0 flex-1 flex-col items-center"
+        >
+          <span className="flex h-44 w-full flex-col items-center justify-end border-b border-app-strong">
+            {d.total > 0 && (
+              <>
+                <span className="mb-1 text-xs font-semibold text-app">{compact(d.total)}</span>
+                <span
+                  className={`w-full max-w-10 rounded-t ${
+                    i === selected ? "bg-accent-500" : "bg-[var(--app-bar)]"
+                  }`}
+                  style={{ height: `${Math.max(2, (d.total / max) * 85)}%` }}
                 />
-                <circle cx={b.beaconPos[0]} cy={b.beaconPos[1]} r="2.5" fill="#fbbf24" />
-              </g>
+              </>
             )}
-
-            {/* Jour */}
-            <text
-              x={b.labelPos[0]}
-              y={b.labelPos[1]}
-              textAnchor="middle"
-              fontSize="10"
-              fill={d.isToday ? "#fb923c" : active ? "#d1d5db" : "#6b7280"}
-              fontWeight={d.isToday || active ? 700 : 400}
-              className="uppercase"
-            >
-              {d.label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+          </span>
+          <span
+            className={`mt-2 w-full truncate text-center text-xs ${
+              i === selected ? "font-semibold text-app" : "text-muted"
+            }`}
+          >
+            {d.label}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
-function KpiCard({
+function Kpi({
   label,
   value,
-  icon,
   to,
+  alert = false,
 }: {
   label: string;
   value: string;
-  icon: React.ReactNode;
-  to: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 hover:border-orange-500/40 hover:-translate-y-0.5 transition-all flex flex-col justify-between"
-    >
-      <span className="text-sm text-gray-400 flex items-center gap-2">
-        {icon}
-        {label}
-      </span>
-      <span className="text-3xl md:text-4xl font-extrabold tabular-nums mt-4">
-        {value}
-      </span>
-    </Link>
-  );
-}
-
-function MiniKpi({
-  label,
-  value,
-  icon,
-  to,
-  alert,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
   to: string;
   alert?: boolean;
 }) {
   return (
-    <Link
-      to={to}
-      className={`rounded-3xl border p-4 flex items-center justify-between transition-all hover:-translate-y-0.5 ${
-        alert
-          ? "border-red-500/30 bg-red-500/[0.06] hover:border-red-500/50"
-          : "border-white/10 bg-white/[0.03] hover:border-orange-500/40"
-      }`}
-    >
-      <span className="text-xs text-gray-400 flex items-center gap-2">
-        {icon}
-        {label}
-      </span>
-      <span className="text-2xl font-extrabold tabular-nums">{value}</span>
-    </Link>
+    <div className="border-app py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className={`type-price mt-1 text-2xl sm:text-3xl ${alert ? "text-danger" : "text-app"}`}>
+        <Link to={to} className="hover:underline">
+          {value}
+        </Link>
+      </dd>
+    </div>
   );
 }

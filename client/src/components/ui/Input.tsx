@@ -3,7 +3,7 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 /** Classe de base réutilisable telle quelle par des champs qu'on ne veut pas migrer
  * vers le composant Input (ex. Checkout.tsx, formulaire sensible re-skinné sans être restructuré). */
 export const inputBaseClass =
-  "w-full rounded-xl border border-app bg-card-2 px-3 py-2.5 text-sm text-app placeholder-gray-500 outline-none focus:ring-2 focus:ring-accent-500/40 transition";
+  "w-full rounded-xl border border-app bg-card-2 px-3 py-2.5 text-base text-app placeholder:text-[var(--app-faint)] outline-none focus:ring-2 focus:ring-accent-500/40 transition";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: ReactNode;
@@ -31,7 +31,7 @@ export default function Input({
         } ${className}`}
         {...rest}
       />
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
     </label>
   );
 }

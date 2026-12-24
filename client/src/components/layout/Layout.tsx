@@ -24,8 +24,10 @@ export default function Layout() {
       </main>
       <Footer />
       {!focused && <MobileNav />}
-      <WhatsAppButton hiddenOnMobile={focused} />
-      <ScrollRestoration />
+      {/* Au panier, la bulle recouvrirait le bouton « Passer la commande » */}
+      <WhatsAppButton hiddenOnMobile={focused || pathname === "/cart"} />
+      {/* À l'ouverture directe d'une page, la clé vaut toujours "default" : on se base sur l'adresse */}
+      <ScrollRestoration getKey={(l) => (l.key === "default" ? l.pathname : l.key)} />
     </div>
   );
 }

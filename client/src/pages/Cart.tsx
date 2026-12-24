@@ -3,146 +3,140 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { buildImageUrl } from "../utils/image";
 import { formatPrice } from "../utils/format";
+import { useFreshCart } from "../utils/useFreshCart";
+import { LinkButton } from "../components/ui/Button";
+import EmptyCart from "../components/EmptyCart";
 
 export default function Cart() {
   const { items, subtotal, setQty, removeItem, clear } = useCart();
+  const priceChanged = useFreshCart();
 
-  if (items.length === 0) {
-    return (
-      <div className="text-center py-16">
-        <h1 className="text-3xl md:text-4xl font-extrabold">
-          Votre panier est <span className="text-accent-600">vide</span>
-        </h1>
-        <p className="text-faint mt-3">
-          Parcourez la boutique pour trouver votre bonheur.
-        </p>
-        <Link
-          to="/shop"
-          className="inline-block mt-8 px-7 py-3.5 rounded-xl bg-accent-500 text-white font-semibold hover:bg-accent-600 transition shadow-lg shadow-accent-500/20"
-        >
-          Voir la boutique
-        </Link>
-      </div>
-    );
-  }
+  if (items.length === 0) return <EmptyCart />;
+
+  const unavailable = items.some((i) => i.product.stock <= 0);
 
   return (
     <div>
-      <h1 className="text-3xl md:text-4xl font-extrabold mb-8">
-        Mon <span className="text-accent-600">panier</span>
-      </h1>
+      <h1 className="type-title text-3xl md:text-4xl">Mon panier</h1>
+      {priceChanged && (
+        <p role="status" className="mt-4 rounded-xl bg-card-2 px-4 py-3 text-sm">
+          Certains prix ont changé depuis votre dernière visite. Votre panier
+          affiche les prix actuels.
+        </p>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Items */}
-        <div className="lg:col-span-2 space-y-4">
-          {items.map(({ product, qty, variant }) => (
-            <div
-              key={product._id + (variant ?? "")}
-              className="bg-card border border-app rounded-2xl p-4 flex gap-4 items-center hover:border-accent-500/30 transition"
-            >
-              <Link
-                to={`/product/${product._id}`}
-                className="h-24 w-24 rounded-xl overflow-hidden bg-card-2 shrink-0"
-              >
-                <img
-                  src={buildImageUrl(product.images?.[0]?.url)}
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                />
-              </Link>
-
-              <div className="flex-1 min-w-0">
-                <Link
-                  to={`/product/${product._id}`}
-                  className="font-semibold line-clamp-1 hover:text-accent-600 transition"
-                >
-                  {product.name}
-                </Link>
-                {variant && (
-                  <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-500/15 text-accent-600 border border-accent-500/30">
-                    {variant}
-                  </span>
-                )}
-                <div className="text-sm text-faint mt-1">
-                  {formatPrice(product.price)} / unité
-                </div>
-
-                <div className="mt-2 flex items-center gap-3">
-                  <div className="flex items-center border border-app-strong rounded-lg bg-card-2">
-                    <button
-                      className="p-2 hover:text-accent-600 disabled:opacity-40 transition"
-                      onClick={() => setQty(product._id, qty - 1, variant)}
-                      disabled={qty <= 1}
-                      aria-label="Diminuer"
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <span className="w-8 text-center text-sm font-semibold">
-                      {qty}
-                    </span>
-                    <button
-                      className="p-2 hover:text-accent-600 disabled:opacity-40 transition"
-                      onClick={() => setQty(product._id, qty + 1, variant)}
-                      disabled={qty >= product.stock}
-                      aria-label="Augmenter"
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => removeItem(product._id, variant)}
-                    className="text-faint hover:text-red-400 transition"
-                    aria-label="Retirer du panier"
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
+        <div>
+          <ul className="divide-y divide-[var(--app-border)] border-y border-app">
+            {items.map(({ product, qty, variant }) => {
+              const out = product.stock <= 0;
+              return (
+                <li key={product._id + (variant ?? "")} className="flex gap-4 py-5">
+                  <Link
+                    to={`/product/${product._id}`}
+                    className="photo h-24 w-24 shrink-0 rounded-xl sm:h-28 sm:w-28"
                   >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-              </div>
+                    <img
+                      src={buildImageUrl(product.images?.[0]?.url)}
+                      alt=""
+                      className={`h-full w-full p-2 ${out ? "opacity-40" : ""}`}
+                    />
+                  </Link>
 
-              <div className="font-bold whitespace-nowrap text-accent-600">
-                {formatPrice(product.price * qty)}
-              </div>
-            </div>
-          ))}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <Link
+                        to={`/product/${product._id}`}
+                        className="font-semibold leading-snug hover:text-accent-600"
+                      >
+                        {product.name}
+                      </Link>
+                      <span className="type-price text-xl">
+                        {formatPrice(product.price * qty)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {variant && `${variant}, `}
+                      {formatPrice(product.price)} l'unité
+                    </p>
+                    {out && (
+                      <p className="mt-1 text-sm font-semibold text-danger">
+                        N'est plus disponible, retirez-le pour commander
+                      </p>
+                    )}
 
+                    <div className="mt-auto flex items-center justify-between pt-3">
+                      <div className="flex h-11 items-center rounded-xl border border-app-strong">
+                        <button
+                          type="button"
+                          className="grid h-full w-11 place-items-center disabled:opacity-35"
+                          onClick={() => setQty(product._id, qty - 1, variant)}
+                          disabled={qty <= 1}
+                          aria-label={`Diminuer la quantité de ${product.name}`}
+                        >
+                          <Minus size={15} />
+                        </button>
+                        <span className="w-6 text-center text-sm font-semibold">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          className="grid h-full w-11 place-items-center disabled:opacity-35"
+                          onClick={() => setQty(product._id, qty + 1, variant)}
+                          disabled={qty >= product.stock}
+                          aria-label={`Augmenter la quantité de ${product.name}`}
+                        >
+                          <Plus size={15} />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(product._id, variant)}
+                        className="grid h-11 w-11 place-items-center rounded-xl text-muted hover-card-2"
+                        aria-label={`Retirer ${product.name} du panier`}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           <button
+            type="button"
             onClick={clear}
-            className="text-sm text-faint hover:text-red-400 underline underline-offset-4 transition"
+            className="mt-3 min-h-11 text-sm text-muted hover:underline"
           >
             Vider le panier
           </button>
         </div>
 
-        {/* Résumé */}
-        <div className="bg-card border border-app rounded-2xl p-6 h-fit">
-          <h2 className="font-bold text-lg">Résumé</h2>
-
-          <div className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted">Sous-total</span>
-              <span className="font-semibold">{formatPrice(subtotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Livraison</span>
-              <span className="text-faint">Calculée au paiement</span>
-            </div>
+        <aside className="h-fit rounded-xl bg-card-2 p-6 lg:sticky lg:top-28">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="font-semibold">Sous-total</span>
+            <span className="type-price text-3xl">{formatPrice(subtotal)}</span>
           </div>
-
-          <Link
-            to="/checkout"
-            className="mt-6 block text-center px-6 py-3.5 rounded-xl bg-accent-500 text-white hover:bg-accent-600 transition font-semibold shadow-lg shadow-accent-500/20"
-          >
-            Passer la commande
-          </Link>
-
+          <p className="mt-2 text-sm text-muted">
+            Livraison en plus, ou retrait gratuit à Dakar. Vous choisissez à
+            l'étape suivante.
+          </p>
+          {unavailable ? (
+            <p className="mt-6 text-sm font-semibold text-danger">
+              Retirez les articles indisponibles pour continuer.
+            </p>
+          ) : (
+            <LinkButton to="/checkout" size="lg" fullWidth className="mt-6">
+              Passer la commande
+            </LinkButton>
+          )}
           <Link
             to="/shop"
-            className="mt-3 block text-center text-sm text-faint hover-text-app transition"
+            className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-link hover:underline"
           >
             Continuer mes achats
           </Link>
-        </div>
+        </aside>
       </div>
     </div>
   );

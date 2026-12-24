@@ -37,31 +37,31 @@ export default function AdminLogin() {
   };
 
   const inputCls =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-orange-500/40";
+    "w-full rounded-xl border border-app bg-card px-3 py-2.5 text-sm text-app placeholder:text-[var(--app-faint)]  ";
 
   return (
-    <div className="dark-scope min-h-screen bg-mesh text-white grid place-items-center px-4">
+    <div className="min-h-screen bg-card-2 text-app grid place-items-center px-4">
       <div className="w-full max-w-sm">
         <Link
           to="/"
-          className="flex items-center justify-center gap-2.5 font-extrabold tracking-wide text-xl mb-8"
+          className="flex items-center justify-center gap-2.5 type-title text-xl mb-8"
         >
           <img src="/favicon.svg" alt="" className="h-9 w-9 rounded-lg" />
-          GAYE<span className="text-orange-500">TECH</span>&nbsp;STORE
+          GayeTech Store
         </Link>
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white/[0.05] backdrop-blur border border-white/10 rounded-3xl p-7 shadow-2xl"
+          className="bg-card border border-app rounded-xl p-7"
         >
           <h1 className="text-xl font-bold">Espace admin</h1>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-muted mt-1">
             Connectez-vous pour gérer la boutique.
           </p>
 
           <div className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1 text-gray-300">
+              <label className="block text-sm font-medium mb-1 text-soft">
                 Email
               </label>
               <input
@@ -75,7 +75,7 @@ export default function AdminLogin() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1 text-gray-300">
+              <label className="block text-sm font-medium mb-1 text-soft">
                 Mot de passe
               </label>
               <input
@@ -89,12 +89,12 @@ export default function AdminLogin() {
             </div>
           </div>
 
-          {error && <div className="mt-4 text-sm text-red-400">{error}</div>}
+          {error && <div className="mt-4 text-sm text-danger">{error}</div>}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-6 w-full px-4 py-3 rounded-full bg-orange-500 text-white hover:bg-orange-400 text-sm font-semibold transition shadow-lg shadow-orange-500/20 disabled:opacity-50"
+            className="mt-6 w-full px-4 py-3 rounded-xl bg-accent-500 text-white hover:bg-accent-700 text-sm font-semibold transition disabled:opacity-50"
           >
             {loading ? "Connexion..." : "Se connecter"}
           </button>
@@ -102,9 +102,9 @@ export default function AdminLogin() {
 
         <Link
           to="/shop"
-          className="block text-center text-sm text-gray-500 hover:text-white mt-5 transition"
+          className="block text-center text-sm text-faint hover-text-app mt-5 transition"
         >
-          ← Retour à la boutique
+          Retour à la boutique
         </Link>
       </div>
     </div>

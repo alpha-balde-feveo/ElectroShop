@@ -20,17 +20,17 @@ const loginLimiter = rateLimit({
 });
 
 router.post("/login", loginLimiter, async (req, res) => {
-  const { email, password } = req.body as { email?: string; password?: string };
+  const { email, password } = (req.body ?? {}) as { email?: unknown; password?: unknown };
 
-  if (!email || !password) {
-    return res.status(400).json({ message: "email et password sont obligatoires" });
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+    return res.status(400).json({ message: "Email et mot de passe obligatoires" });
   }
 
-  const admin = await AdminUserModel.findOne({ email: email.toLowerCase() });
-  if (!admin) return res.status(401).json({ message: "Invalid credentials" });
+  const admin = await AdminUserModel.findOne({ email: email.trim().toLowerCase() });
+  if (!admin) return res.status(401).json({ message: "Email ou mot de passe incorrect" });
 
   const ok = await bcrypt.compare(password, admin.passwordHash);
-  if (!ok) return res.status(401).json({ message: "Invalid credentials" });
+  if (!ok) return res.status(401).json({ message: "Email ou mot de passe incorrect" });
 
   const secret = process.env.JWT_SECRET;
   if (!secret) return res.status(500).json({ message: "Missing JWT_SECRET" });

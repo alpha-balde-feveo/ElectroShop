@@ -3,8 +3,10 @@ import { z } from "zod";
 import asyncHandler from "express-async-handler";
 import { adminAuth } from "../middleware/adminAuth";
 import { PromoCodeModel } from "../models/PromoCode";
+import { onlySentFields, requireObjectId } from "../utils/http";
 
 const router = Router();
+router.param("id", requireObjectId);
 
 const createSchema = z.object({
   code: z.string().min(2).transform((s) => s.toUpperCase().trim()),
@@ -26,12 +28,12 @@ router.post(
 
     const promo = await PromoCodeModel.findOne({ code, active: true });
     if (!promo) {
-      res.status(404).json({ message: "Invalid promo code" });
+      res.status(404).json({ message: "Code promo invalide" });
       return;
     }
 
     if (promo.expiry && promo.expiry.getTime() < Date.now()) {
-      res.status(400).json({ message: "Promo code expired" });
+      res.status(400).json({ message: "Ce code promo a expiré" });
       return;
     }
 
@@ -58,7 +60,7 @@ router.post(
 
     const existing = await PromoCodeModel.findOne({ code: data.code });
     if (existing) {
-      res.status(409).json({ message: "Promo code already exists" });
+      res.status(409).json({ message: "Ce code promo existe déjà" });
       return;
     }
 
@@ -72,11 +74,11 @@ router.put(
   "/:id",
   adminAuth,
   asyncHandler(async (req, res) => {
-    const data = createSchema.partial().parse(req.body);
+    const data = onlySentFields(createSchema.partial().parse(req.body), req.body);
 
     const updated = await PromoCodeModel.findByIdAndUpdate(req.params.id, data, { new: true });
     if (!updated) {
-      res.status(404).json({ message: "Promo not found" });
+      res.status(404).json({ message: "Code promo introuvable" });
       return;
     }
 
@@ -91,7 +93,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const deleted = await PromoCodeModel.findByIdAndDelete(req.params.id);
     if (!deleted) {
-      res.status(404).json({ message: "Promo not found" });
+      res.status(404).json({ message: "Code promo introuvable" });
       return;
     }
 
