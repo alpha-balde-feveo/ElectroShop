@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { AdminUserModel } from "../models/AdminUser";
 import { adminAuth } from "../middleware/adminAuth";
+import { clientIpKey } from "../utils/clientIp";
 
 
 const router = Router();
@@ -12,6 +13,7 @@ const router = Router();
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  keyGenerator: clientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Trop de tentatives de connexion, réessayez dans 15 minutes." }

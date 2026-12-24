@@ -33,8 +33,9 @@ export default function AdminOrderDetail() {
         status,
       });
       setOrder(res.data);
-    } catch {
-      alert("Mise à jour impossible");
+    } catch (e: unknown) {
+      const err = e as AxiosError<{ message?: string }>;
+      alert(err.response?.data?.message ?? "Mise à jour impossible");
     } finally {
       setUpdating(false);
     }
