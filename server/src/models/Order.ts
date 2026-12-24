@@ -45,7 +45,10 @@ const orderSchema = new Schema(
       type: String,
       enum: ["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELED"],
       default: "PENDING"
-    }
+    },
+    // true quand l'annulation a remis les articles en stock. Absent sur les
+    // commandes annulées avant cette fonctionnalité : leur stock n'a pas bougé.
+    stockReleased: { type: Boolean }
   },
   { timestamps: true }
 );

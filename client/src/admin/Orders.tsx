@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
+import type { AxiosError } from "axios";
 import { api } from "../api/http";
 import type { Order } from "../types";
 import { formatPrice } from "../utils/format";
@@ -67,9 +68,10 @@ export default function AdminOrders() {
     setOrders((os) => os.map((o) => (o._id === id ? { ...o, status } : o)));
     try {
       await api.put(`/api/orders/${id}/status`, { status });
-    } catch {
+    } catch (e: unknown) {
+      const err = e as AxiosError<{ message?: string }>;
       setOrders(prev); // rollback
-      alert("Mise à jour impossible");
+      alert(err.response?.data?.message ?? "Mise à jour impossible");
     }
   };
 
