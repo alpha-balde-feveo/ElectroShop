@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
+import type { AxiosError } from "axios";
 import { api } from "../api/http";
 import type { Order } from "../types";
 import { formatPrice } from "../utils/format";
-import { STATUS_LABELS } from "./status";
+import { STATUS_DOT as DOT, STATUS_LABELS } from "./statusLabels";
 
 const PIPELINE: Order["status"][] = [
   "PENDING",
@@ -13,14 +14,6 @@ const PIPELINE: Order["status"][] = [
   "DELIVERED",
   "CANCELED",
 ];
-
-const DOT: Record<Order["status"], string> = {
-  PENDING: "bg-yellow-400",
-  PAID: "bg-blue-400",
-  SHIPPED: "bg-purple-400",
-  DELIVERED: "bg-green-400",
-  CANCELED: "bg-red-400",
-};
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -67,35 +60,36 @@ export default function AdminOrders() {
     setOrders((os) => os.map((o) => (o._id === id ? { ...o, status } : o)));
     try {
       await api.put(`/api/orders/${id}/status`, { status });
-    } catch {
+    } catch (e: unknown) {
+      const err = e as AxiosError<{ message?: string }>;
       setOrders(prev); // rollback
-      alert("Mise à jour impossible");
+      alert(err.response?.data?.message ?? "Mise à jour impossible");
     }
   };
 
   return (
     <div>
-      <h1 className="text-3xl md:text-4xl font-extrabold">
-        Commandes <span className="text-outline">{orders.length}</span>
+      <h1 className="type-title text-3xl md:text-4xl">
+        Commandes <span className="text-faint">{orders.length}</span>
       </h1>
 
       {/* Recherche */}
       <div className="mt-6 relative max-w-md">
         <Search
           size={16}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
         />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher : nom, téléphone, ville, N° commande..."
-          className="w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-9 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-orange-500/40"
+          className="w-full rounded-xl border border-app bg-card pl-10 pr-9 py-2.5 text-sm text-app placeholder:text-[var(--app-faint)]  "
         />
         {search && (
           <button
             onClick={() => setSearch("")}
             aria-label="Effacer la recherche"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover-text-app transition"
           >
             <X size={15} />
           </button>
@@ -106,10 +100,10 @@ export default function AdminOrders() {
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           onClick={() => setFilter("")}
-          className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
+          className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${
             filter === ""
-              ? "bg-white text-gray-950 border-white"
-              : "border-white/15 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
+              ? "bg-accent-500 text-white border-accent-500"
+              : "border-app-strong bg-card text-muted hover-card-2 hover-text-app"
           }`}
         >
           Toutes · {orders.length}
@@ -119,10 +113,10 @@ export default function AdminOrders() {
           <button
             key={s}
             onClick={() => setFilter(filter === s ? "" : s)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition ${
               filter === s
-                ? "bg-white text-gray-950 border-white"
-                : "border-white/15 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
+                ? "bg-accent-500 text-white border-accent-500"
+                : "border-app-strong bg-card text-muted hover-card-2 hover-text-app"
             }`}
           >
             <span className={`h-2 w-2 rounded-full ${DOT[s]}`} />
@@ -131,14 +125,14 @@ export default function AdminOrders() {
         ))}
       </div>
 
-      {loading && <div className="mt-8 text-gray-400">Chargement...</div>}
-      {error && <div className="mt-8 text-red-400">{error}</div>}
+      {loading && <div className="mt-8 text-muted">Chargement...</div>}
+      {error && <div className="mt-8 text-danger">{error}</div>}
 
       {/* Liste */}
       {!loading && !error && (
         <div className="mt-6 space-y-3">
           {visible.length === 0 && (
-            <div className="text-gray-500 text-sm py-10 text-center border border-dashed border-white/10 rounded-3xl">
+            <div className="text-faint text-sm py-10 text-center border border-dashed border-app rounded-xl">
               Aucune commande
               {filter ? ` « ${STATUS_LABELS[filter]} »` : ""}
               {search ? ` pour « ${search} »` : ""}.
@@ -148,20 +142,20 @@ export default function AdminOrders() {
           {visible.map((o) => (
             <div
               key={o._id}
-              className="group grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] px-5 py-4 hover:border-white/25 transition"
+              className="group grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] items-center gap-4 rounded-xl border border-app bg-card px-5 py-4 hover:border-[var(--app-border-strong)] transition"
             >
               {/* Client */}
               <div className="flex items-center gap-4 min-w-0">
-                <span className="h-11 w-11 shrink-0 rounded-2xl bg-white/5 border border-white/10 grid place-items-center text-xs font-bold text-gray-400">
+                <span className="h-11 w-11 shrink-0 rounded-xl bg-card border border-app grid place-items-center text-xs font-bold text-muted">
                   {o.customerName.slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{o.customerName}</div>
-                  <div className="text-xs text-gray-500 truncate">
+                  <div className="text-xs text-faint truncate">
                     <span className="font-mono">
                       #{o._id.slice(-8).toUpperCase()}
                     </span>{" "}
-                    · {o.phone} · {o.city}
+                    · {o.phone} · {o.city || "Retrait en boutique"}
                     {o.createdAt &&
                       ` · ${new Date(o.createdAt).toLocaleDateString("fr-FR")}`}
                   </div>
@@ -169,11 +163,11 @@ export default function AdminOrders() {
               </div>
 
               {/* Total */}
-              <div className="text-right md:text-left">
-                <div className="text-xs text-gray-500">
+              <div className="md:text-right">
+                <div className="text-xs text-faint">
                   {o.items.length} article{o.items.length > 1 ? "s" : ""}
                 </div>
-                <div className="font-extrabold text-orange-400">
+                <div className="type-price text-lg">
                   {formatPrice(o.total)}
                 </div>
               </div>
@@ -186,7 +180,7 @@ export default function AdminOrders() {
                   onChange={(e) =>
                     updateStatus(o._id, e.target.value as Order["status"])
                   }
-                  className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white [&>option]:bg-[#0b0d14]"
+                  className="rounded-xl border border-app bg-card px-3 py-2 text-sm text-app "
                 >
                   {PIPELINE.map((s) => (
                     <option key={s} value={s}>
@@ -200,7 +194,7 @@ export default function AdminOrders() {
               <Link
                 to={`/admin/orders/${o._id}`}
                 aria-label="Voir la commande"
-                className="h-10 w-10 rounded-full border border-white/15 grid place-items-center text-gray-400 hover:bg-orange-500 hover:border-orange-500 hover:text-white transition group-hover:rotate-45 justify-self-end"
+                className="h-10 w-10 rounded-xl border border-app-strong grid place-items-center text-muted hover:bg-accent-500 hover:border-accent-500 hover-text-app transition group-hover:rotate-45 justify-self-end"
               >
                 <ArrowUpRight size={16} />
               </Link>

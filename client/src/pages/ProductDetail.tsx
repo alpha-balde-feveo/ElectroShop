@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { AxiosError } from "axios";
-import { Minus, Plus, RotateCcw, ShoppingCart, Truck } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { api } from "../api/http";
 import type { Product } from "../types";
 import { buildImageUrl } from "../utils/image";
 import { formatPrice } from "../utils/format";
+import { SHOP_WHATSAPP, waUrl } from "../utils/whatsapp";
 import { useCart } from "../context/CartContext";
+import DeliveryOptions from "../components/DeliveryOptions";
+import PriceTag from "../components/PriceTag";
+import { buttonClasses } from "../components/ui/buttonClasses";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -44,11 +48,19 @@ export default function ProductDetail() {
     };
   }, [id]);
 
-  if (loading) return <div className="text-muted">Chargement...</div>;
+  if (loading)
+    return (
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        <div className="photo aspect-square rounded-xl" />
+        <p className="text-muted" role="status">
+          Chargement du produit…
+        </p>
+      </div>
+    );
   if (error || !product)
     return (
       <div>
-        <div className="text-red-600">{error ?? "Produit introuvable"}</div>
+        <div className="text-danger">{error ?? "Produit introuvable"}</div>
         <Link to="/shop" className="text-accent-600 underline mt-2 inline-block">
           Retour à la boutique
         </Link>
@@ -83,220 +95,209 @@ export default function ProductDetail() {
     navigate("/checkout");
   };
 
+  const hasDiscount = !!product.oldPrice && product.oldPrice > product.price;
+  const askUrl = waUrl(
+    `Bonjour GayeTech Store, j'ai une question sur ce produit : ${product.name}`,
+    SHOP_WHATSAPP
+  );
+
   return (
     <div>
-      <div className="text-sm text-faint mb-6">
-        <Link to="/shop" className="hover-text-app">
+      <nav aria-label="Fil d'Ariane" className="mb-6 text-sm text-muted">
+        <Link to="/shop" className="hover:underline">
           Boutique
-        </Link>{" "}
-        / {product.name}
-      </div>
+        </Link>
+        {typeof product.categoryId === "object" && product.categoryId && (
+          <>
+            {" / "}
+            <Link
+              to={`/shop?category=${product.categoryId._id}`}
+              className="hover:underline"
+            >
+              {category}
+            </Link>
+          </>
+        )}
+      </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Images */}
-        <div>
-          <div className="aspect-square bg-card-2 rounded-3xl overflow-hidden border border-app">
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        {/* Photos */}
+        <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+          <div className="photo aspect-square rounded-xl lg:aspect-[8/7]">
             <img
               src={mainImg}
               alt={product.name}
-              className="h-full w-full object-cover"
+              className="h-full w-full p-6 md:p-10"
             />
           </div>
 
           {images.length > 1 && (
-            <div className="mt-3 flex gap-2 flex-wrap">
+            <div className="mt-3 flex flex-wrap gap-3">
               {images.map((im, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => setImgIndex(i)}
-                  title={im.label || `${product.name} ${i + 1}`}
-                  className={`rounded-xl overflow-hidden border-2 transition ${
-                    i === imgIndex
-                      ? "border-accent-500 shadow-lg shadow-accent-500/20"
-                      : "border-transparent opacity-70 hover:opacity-100"
+                  aria-pressed={i === imgIndex}
+                  aria-label={im.label || `Photo ${i + 1}`}
+                  className={`photo h-20 w-20 rounded-lg border-2 ${
+                    i === imgIndex ? "border-accent-500" : "border-transparent"
                   }`}
                 >
                   <img
                     src={buildImageUrl(im.url)}
-                    alt={im.label || `${product.name} ${i + 1}`}
-                    className="h-20 w-20 object-cover"
+                    alt=""
+                    className="h-full w-full p-1.5"
                   />
-                  {im.label && (
-                    <span
-                      className={`block text-[10px] font-semibold py-0.5 text-center ${
-                        i === imgIndex
-                          ? "bg-accent-500 text-white"
-                          : "bg-card-2 text-muted"
-                      }`}
-                    >
-                      {im.label}
-                    </span>
-                  )}
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Infos */}
-        <div>
-          {category && (
-            <div className="text-sm text-accent-600 font-semibold uppercase tracking-widest">{category}</div>
-          )}
-          <h1 className="text-3xl font-bold mt-1">
+        {/* Achat */}
+        <div className="min-w-0">
+          {product.brand && <p className="text-muted">{product.brand}</p>}
+          <h1 className="type-title mt-1 text-3xl md:text-4xl">
             {product.name}
-            {variant && (
-              <span className="ml-3 align-middle text-sm font-semibold px-3 py-1 rounded-full bg-accent-500/15 text-accent-600 border border-accent-500/30">
-                {variant}
-              </span>
-            )}
           </h1>
 
-          {/* Choix de variante */}
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <PriceTag price={product.price} size="lg" />
+            {hasDiscount && (
+              <s className="type-price text-2xl text-muted">
+                {formatPrice(product.oldPrice!)}
+              </s>
+            )}
+          </div>
+
+          <p
+            className={`mt-4 font-semibold ${outOfStock ? "text-danger" : "text-ok"}`}
+          >
+            {outOfStock
+              ? "En rupture de stock"
+              : `En stock, ${product.stock} disponible${product.stock > 1 ? "s" : ""}`}
+          </p>
+
           {hasVariants && (
-            <div className="mt-3 flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-muted">Version :</span>
-              {images.map(
-                (im, i) =>
-                  im.label && (
-                    <button
-                      key={i}
-                      onClick={() => setImgIndex(i)}
-                      className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition ${
-                        i === imgIndex
-                          ? "bg-accent-500 border-accent-500 text-white"
-                          : "border-app-strong text-muted hover-text-app hover:border-accent-500/50"
-                      }`}
-                    >
-                      {im.label}
-                    </button>
-                  )
-              )}
-            </div>
-          )}
-          {product.brand && (
-            <div className="text-faint mt-1">Marque : {product.brand}</div>
-          )}
-
-          <div className="mt-4 flex items-center gap-3">
-            {product.oldPrice && product.oldPrice > product.price && (
-              <span className="text-lg text-faint line-through">
-                {formatPrice(product.oldPrice)}
-              </span>
-            )}
-            <span className="text-3xl font-extrabold text-accent-600">
-              {formatPrice(product.price)}
-            </span>
-          </div>
-
-          <div className="mt-3 text-sm">
-            {outOfStock ? (
-              <span className="text-red-400 font-medium">Rupture de stock</span>
-            ) : (
-              <span className="text-green-400 font-medium">
-                En stock ({product.stock} disponibles)
-              </span>
-            )}
-          </div>
-
-          {product.description && (
-            <p className="mt-4 text-muted leading-relaxed">
-              {product.description}
-            </p>
+            <fieldset className="mt-6">
+              <legend className="text-sm font-semibold">Version</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {images.map(
+                  (im, i) =>
+                    im.label && (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setImgIndex(i)}
+                        aria-pressed={i === imgIndex}
+                        className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${
+                          i === imgIndex
+                            ? "border-accent-500 bg-accent-500 text-white"
+                            : "border-app-strong hover:border-accent-500"
+                        }`}
+                      >
+                        {im.label}
+                      </button>
+                    )
+                )}
+              </div>
+            </fieldset>
           )}
 
-          {/* Quantité + Ajouter */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-center border border-app-strong rounded-xl bg-card-2">
+            <div className="flex h-12 items-center rounded-xl border border-app-strong">
               <button
-                className="p-3 hover:text-accent-600 disabled:opacity-40"
+                type="button"
+                className="grid h-full w-12 place-items-center disabled:opacity-35"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 disabled={qty <= 1}
-                aria-label="Diminuer"
+                aria-label="Diminuer la quantité"
               >
                 <Minus size={16} />
               </button>
-              <span className="w-10 text-center font-semibold">{qty}</span>
+              <span className="w-8 text-center font-semibold" aria-live="polite">
+                {qty}
+              </span>
               <button
-                className="p-3 hover:text-accent-600 disabled:opacity-40"
+                type="button"
+                className="grid h-full w-12 place-items-center disabled:opacity-35"
                 onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
                 disabled={qty >= product.stock}
-                aria-label="Augmenter"
+                aria-label="Augmenter la quantité"
               >
                 <Plus size={16} />
               </button>
             </div>
 
-            <button
-              onClick={handleBuyNow}
-              disabled={outOfStock}
-              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-accent-500 text-white hover:bg-accent-600 transition font-semibold shadow-lg shadow-accent-500/20 disabled:opacity-50 disabled:hover:bg-accent-500"
-            >
-              Acheter maintenant
-            </button>
-
-            <button
-              onClick={handleAdd}
-              disabled={outOfStock}
-              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-accent-500 text-accent-600 hover:bg-accent-500 hover:text-white transition font-semibold disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-600"
-            >
-              <ShoppingCart size={18} />
-              {added ? "Ajouté ✓" : "Ajouter au panier"}
-            </button>
+            {/* Sur téléphone, ces deux boutons restent fixés en bas de l'écran */}
+            <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-app bg-app px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:flex-1 lg:border-0 lg:p-0">
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={outOfStock}
+                className={`${buttonClasses({ variant: "outline" })} min-h-12 flex-1 !px-3 whitespace-nowrap`}
+              >
+                {added ? "Ajouté" : "Ajouter au panier"}
+              </button>
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={outOfStock}
+                className={`${buttonClasses()} min-h-12 flex-1 !px-3 whitespace-nowrap`}
+              >
+                Commander
+              </button>
+            </div>
           </div>
 
-          {added && (
-            <div className="mt-3 text-sm text-green-400">
-              Produit ajouté au panier.{" "}
-              <Link to="/cart" className="underline font-medium">
-                Voir le panier
-              </Link>
-            </div>
-          )}
+          <p role="status" className="mt-3 text-sm">
+            {added && (
+              <>
+                Produit ajouté.{" "}
+                <Link to="/cart" className="font-semibold text-link underline">
+                  Voir le panier
+                </Link>
+              </>
+            )}
+          </p>
 
-          {/* Specs */}
+          <h2 className="mt-6 mb-3 font-semibold">
+            Livraison, à payer à la réception
+          </h2>
+          <DeliveryOptions />
+
+          <a
+            href={askUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex min-h-11 items-center font-semibold text-link hover:underline"
+          >
+            Poser une question sur ce produit (WhatsApp)
+          </a>
+
           {specs.length > 0 && (
-            <div className="mt-6">
-              <h2 className="font-bold text-lg mb-3">Caractéristiques</h2>
-              <div className="rounded-2xl border border-app bg-card divide-y divide-app overflow-hidden">
+            <section className="mt-10">
+              <h2 className="type-title text-xl">Caractéristiques</h2>
+              <dl className="mt-4 divide-y divide-[var(--app-border)] border-y border-app">
                 {specs.map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="flex items-center justify-between gap-4 px-5 py-3 text-sm odd:bg-card-2"
-                  >
-                    <span className="text-muted capitalize">{k}</span>
-                    <span className="font-semibold text-app text-right">
-                      {String(v)}
-                    </span>
+                  <div key={k} className="grid grid-cols-[2fr_3fr] gap-4 py-3 text-sm">
+                    <dt className="capitalize text-muted">{k}</dt>
+                    <dd className="font-semibold">{String(v)}</dd>
                   </div>
                 ))}
-              </div>
-            </div>
+              </dl>
+            </section>
           )}
 
-          {/* Livraison / retour */}
-          <div className="mt-6 rounded-xl border border-app divide-y divide-app text-sm">
-            <div className="flex items-center gap-3 p-4">
-              <Truck size={18} className="text-accent-600 shrink-0" />
-              <div>
-                <div className="font-semibold">Livraison à domicile</div>
-                <div className="text-faint">
-                  24h à Dakar, 2 à 4 jours partout au Sénégal. Payez à la
-                  réception.
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 p-4">
-              <RotateCcw size={18} className="text-accent-600 shrink-0" />
-              <div>
-                <div className="font-semibold">Besoin d'aide ?</div>
-                <div className="text-faint">
-                  Produit non conforme à la livraison ? Contactez-nous sur
-                  WhatsApp.
-                </div>
-              </div>
-            </div>
-          </div>
+          {product.description && (
+            <section className="mt-10">
+              <h2 className="type-title text-xl">Description</h2>
+              <p className="mt-4 max-w-prose whitespace-pre-line leading-relaxed text-soft">
+                {product.description}
+              </p>
+            </section>
+          )}
         </div>
       </div>
     </div>

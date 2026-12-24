@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { api } from "../api/http";
 import type { CartItem, Product } from "../types";
 
 type CartContextValue = {
@@ -10,6 +11,8 @@ type CartContextValue = {
   removeItem: (productId: string, variant?: string) => void;
   setQty: (productId: string, qty: number, variant?: string) => void;
   clear: () => void;
+  /** Relit prix et stock sur le serveur ; true si un prix du panier a changé. */
+  refresh: () => Promise<boolean>;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -69,6 +72,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = () => setItems([]);
 
+  // Le panier garde une copie des produits dans le navigateur. Sans relecture, un
+  // client revenu le lendemain verrait un ancien prix alors que le serveur
+  // facture le prix actuel.
+  const refresh = useCallback(async () => {
+    const { data } = await api.get<Product[]>("/api/products");
+    const current = new Map(data.map((p) => [p._id, p]));
+    const priceChanged = loadCart().some((i) => {
+      const p = current.get(i.product._id);
+      return p !== undefined && p.price !== i.product.price;
+    });
+    setItems((prev) =>
+      prev.map((i) => {
+        const p = current.get(i.product._id);
+        // Produit retiré de la vente : gardé visible, mais non commandable
+        if (!p) return { ...i, product: { ...i.product, stock: 0 } };
+        return { ...i, product: p, qty: Math.min(i.qty, Math.max(p.stock, 1)) };
+      })
+    );
+    return priceChanged;
+  }, []);
+
   const { count, subtotal } = useMemo(() => {
     let c = 0;
     let s = 0;
@@ -81,7 +105,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, count, subtotal, addItem, removeItem, setQty, clear }}
+      value={{ items, count, subtotal, addItem, removeItem, setQty, clear, refresh }}
     >
       {children}
     </CartContext.Provider>

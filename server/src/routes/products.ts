@@ -3,8 +3,10 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { adminAuth } from "../middleware/adminAuth";
 import { ProductModel } from "../models/Product";
+import { onlySentFields, requireObjectId } from "../utils/http";
 
 const router = Router();
+router.param("id", requireObjectId);
 
 const createSchema = z.object({
   name: z.string().min(2),
@@ -33,7 +35,10 @@ const createSchema = z.object({
     .default([])
 });
 
-const updateSchema = createSchema.partial();
+const updateSchema = createSchema.partial().extend({
+  // null = retirer l'ancien prix
+  oldPrice: z.union([z.null(), z.coerce.number().nonnegative()]).optional()
+});
 
 router.get("/", async (req, res) => {
   const q = typeof req.query.search === "string" ? req.query.search.trim() : "";
@@ -45,7 +50,8 @@ router.get("/", async (req, res) => {
 
   const filter: any = {};
 
-  if (q) filter.name = { $regex: q, $options: "i" };
+  // Saisie publique : échappée pour ne jamais être interprétée comme un motif
+  if (q) filter.name = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   if (category && mongoose.Types.ObjectId.isValid(category)) filter.categoryId = category;
 
   if (minPrice !== undefined || maxPrice !== undefined) {
@@ -70,7 +76,7 @@ router.get("/", async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   const product = await ProductModel.findById(req.params.id).populate("categoryId");
-  if (!product) return res.status(404).json({ message: "Product not found" });
+  if (!product) return res.status(404).json({ message: "Produit introuvable" });
   res.json(product);
 });
 
@@ -79,7 +85,7 @@ router.post("/", adminAuth, async (req, res) => {
     const data = createSchema.parse(req.body);
 
     if (!mongoose.Types.ObjectId.isValid(data.categoryId)) {
-      return res.status(400).json({ message: "Invalid categoryId" });
+      return res.status(400).json({ message: "Catégorie invalide" });
     }
 
     const created = await ProductModel.create({
@@ -91,31 +97,35 @@ router.post("/", adminAuth, async (req, res) => {
   } catch (err: any) {
     // Zod error lisible
     return res.status(400).json({
-      message: "Bad Request",
+      message: "Produit incomplet ou invalide",
       error: err?.errors ?? err?.issues ?? String(err)
     });
   }
 });
 
 router.put("/:id", adminAuth, async (req, res) => {
-  const data = updateSchema.parse(req.body);
+  const data = onlySentFields(updateSchema.parse(req.body), req.body);
 
   if (data.categoryId && !mongoose.Types.ObjectId.isValid(data.categoryId)) {
-    return res.status(400).json({ message: "Invalid categoryId" });
+    return res.status(400).json({ message: "Catégorie invalide" });
   }
 
   const update: any = { ...data };
+  if (data.oldPrice === null) {
+    delete update.oldPrice;
+    update.$unset = { oldPrice: 1 };
+  }
   if (data.categoryId) update.categoryId = new mongoose.Types.ObjectId(data.categoryId);
 
   const updated = await ProductModel.findByIdAndUpdate(req.params.id, update, { new: true });
-  if (!updated) return res.status(404).json({ message: "Product not found" });
+  if (!updated) return res.status(404).json({ message: "Produit introuvable" });
 
   res.json(updated);
 });
 
 router.delete("/:id", adminAuth, async (req, res) => {
   const deleted = await ProductModel.findByIdAndDelete(req.params.id);
-  if (!deleted) return res.status(404).json({ message: "Product not found" });
+  if (!deleted) return res.status(404).json({ message: "Produit introuvable" });
   res.status(204).send();
 });
 

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node -r ts-node/register/transpile-only --test test/orders.test.ts test/catalog.test.ts",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "node node_modules/typescript/bin/tsc",
     "seed": "ts-node-dev --transpile-only src/seed/seedProducts.ts"

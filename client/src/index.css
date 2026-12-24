@@ -1,64 +1,68 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
-/* ===== Accent de marque : vert forêt ===== */
+/* ===== Identité : bleu + étiquette de prix jaune =====
+   Règle : le jaune (--color-tag) est réservé aux prix. Tout le reste est bleu, encre ou blanc. */
 @theme {
-  --color-accent-50: #f1f7f0;
-  --color-accent-100: #dcebd8;
-  --color-accent-200: #b7d7ae;
-  --color-accent-300: #8bbd7d;
-  --color-accent-400: #52975f;
-  --color-accent-500: #2d6a4f;
-  --color-accent-600: #1f5540;
-  --color-accent-700: #163d2e;
-  --color-accent-800: #102a20;
-  --color-accent-900: #0b1d16;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-accent-50: #eff3fa;
+  --color-accent-100: #dfe7f4;
+  --color-accent-200: #c0cfe8;
+  --color-accent-300: #9db3d9;
+  --color-accent-400: #6f8dc4;
+  --color-accent-500: #3f62a8;
+  --color-accent-600: #34528f;
+  --color-accent-700: #2a4375;
+  --color-accent-800: #21355c;
+  --color-accent-900: #182743;
+
+  --color-tag: #ffd02e;
+  --color-ink: #162033;
+  --color-photo: #f0f3f8;
 }
 
 /* ===== Tokens de thème (clair par défaut) ===== */
 :root,
 [data-theme="light"] {
-  --app-bg: #faf6ec;
+  --app-bg: #ffffff;
   --app-surface: #ffffff;
-  --app-surface-2: #f1ece0;
-  --app-border: #e6ddc8;
-  --app-border-strong: #d8cbae;
-  --app-text: #1f231b;
-  --app-text-soft: #4b5142;
-  --app-muted: #6b7161;
-  --app-faint: #9a9d8c;
-  --app-card-shadow: 0 1px 3px rgba(31, 35, 27, 0.08);
+  --app-surface-2: #f2f4f8;
+  --app-border: #e0e5ed;
+  --app-border-strong: #c5cddb;
+  --app-text: #162033;
+  --app-text-soft: #3b475c;
+  --app-muted: #556178;
+  --app-faint: #646f85;
+  --app-bar: #c0cfe8;
+  --app-link: #34528f;
+  --app-ok: #0b7a43;
+  --app-danger: #c62828;
+  --app-card-shadow: none;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --app-bg: #0a0d0a;
-  --app-surface: rgba(255, 255, 255, 0.04);
-  --app-surface-2: rgba(255, 255, 255, 0.08);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-bg: #111827;
+  --app-surface: #1a2335;
+  --app-surface-2: #222d42;
+  --app-border: #303c54;
+  --app-border-strong: #4a5874;
   --app-text: #ffffff;
-  --app-text-soft: #d1d5db;
-  --app-muted: #9ca3af;
-  --app-faint: #6b7280;
+  --app-text-soft: #d8deea;
+  --app-muted: #b3bdd0;
+  --app-faint: #98a4bb;
+  --app-bar: #3b4c70;
+  --app-link: #a9c1ec;
+  --app-ok: #6fdc9f;
+  --app-danger: #ff9a94;
   --app-card-shadow: none;
   color-scheme: dark;
 }
 
-/* Zone toujours sombre quel que soit le thème, réservée à l'admin (AdminLayout, AdminLogin).
-   ⚠️ Le storefront client (Home comprise) n'en dépend plus depuis la refonte claire — ne pas
-   retoucher ces valeurs sans vérifier l'impact sur l'admin. */
-.dark-scope {
-  --app-bg: #05060a;
-  --app-surface: rgba(255, 255, 255, 0.04);
-  --app-surface-2: rgba(255, 255, 255, 0.08);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
-  --app-text: #ffffff;
-  --app-text-soft: #d1d5db;
-  --app-muted: #9ca3af;
-  --app-faint: #6b7280;
-  --app-card-shadow: none;
-  color-scheme: dark;
+/* L'accent foncé n'est pas lisible en texte sur fond sombre */
+[data-theme="dark"] :is(.text-accent-600, .hover\:text-accent-600:hover) {
+  color: var(--app-link);
 }
 
 /* Utilitaires liés au thème */
@@ -106,6 +110,82 @@ option {
   color: var(--app-text);
 }
 
+.text-link {
+  color: var(--app-link);
+}
+.text-ok {
+  color: var(--app-ok);
+}
+.text-danger {
+  color: var(--app-danger);
+}
+
+/* ===== Typographie : une famille, trois largeurs ===== */
+.type-display {
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.type-title {
+  font-stretch: 110%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.type-price {
+  font-stretch: 78%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ===== Photos produits =====
+   Les photos des vendeurs ont presque toutes un fond blanc : la fusion « multiply »
+   le fait disparaître dans la couleur du cadre. Le cadre reste clair en thème sombre. */
+.photo {
+  background-color: var(--color-photo);
+  isolation: isolate;
+}
+.photo img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* ===== Étiquette de prix ===== */
+.price-tag {
+  --notch: 0.9em;
+  display: inline-block;
+  background-color: var(--color-tag);
+  color: var(--color-ink);
+  clip-path: polygon(
+    var(--notch) 0,
+    100% 0,
+    100% 100%,
+    var(--notch) 100%,
+    0 50%
+  );
+  padding: 0.3em 0.55em 0.3em 1.3em;
+  line-height: 1.05;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-accent-400);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ===== Impression (facture PDF) ===== */
 .print-only {
   display: none;
@@ -132,127 +212,10 @@ option {
   }
 }
 
-/* ===== Animations ===== */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-14px);
-  }
-}
-
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-6deg);
-  }
-  50% {
-    transform: translateY(-20px) rotate(-3deg);
-  }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulse-glow {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.animate-float {
-  animation: float 5s ease-in-out infinite;
-}
-.animate-float-slow {
-  animation: float-slow 7s ease-in-out infinite;
-}
-.animate-fade-up {
-  animation: fade-up 0.7s ease-out both;
-}
-.animate-marquee {
-  animation: marquee 30s linear infinite;
-}
-.animate-spin-slow {
-  animation: spin-slow 14s linear infinite;
-}
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
-}
-
-.delay-100 {
-  animation-delay: 100ms;
-}
-.delay-200 {
-  animation-delay: 200ms;
-}
-.delay-300 {
-  animation-delay: 300ms;
-}
-.delay-500 {
-  animation-delay: 500ms;
-}
-
 /* ===== Utilitaires design ===== */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 .scrollbar-hide {
   scrollbar-width: none;
-}
-
-/* Fond "mesh gradient" du hero */
-.bg-mesh {
-  background-color: #05060a;
-  background-image:
-    radial-gradient(at 15% 20%, rgba(249, 115, 22, 0.22) 0, transparent 45%),
-    radial-gradient(at 85% 15%, rgba(59, 130, 246, 0.18) 0, transparent 45%),
-    radial-gradient(at 70% 85%, rgba(168, 85, 247, 0.16) 0, transparent 45%),
-    radial-gradient(at 25% 90%, rgba(249, 115, 22, 0.1) 0, transparent 40%);
-}
-
-/* Grille discrète en overlay */
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-/* Texte avec contour (style éditorial) — suit le thème */
-.text-outline {
-  -webkit-text-stroke: 1.5px
-    color-mix(in srgb, var(--app-text) 28%, transparent);
-  color: transparent;
 }
