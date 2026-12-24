@@ -6,20 +6,20 @@
 @theme {
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-accent-50: #eef1ff;
-  --color-accent-100: #dde3ff;
-  --color-accent-200: #b9c4ff;
-  --color-accent-300: #93a2ff;
-  --color-accent-400: #6577ff;
-  --color-accent-500: #2334e0;
-  --color-accent-600: #1a28c4;
-  --color-accent-700: #141f9a;
-  --color-accent-800: #10186f;
-  --color-accent-900: #0b104a;
+  --color-accent-50: #eff3fa;
+  --color-accent-100: #dfe7f4;
+  --color-accent-200: #c0cfe8;
+  --color-accent-300: #9db3d9;
+  --color-accent-400: #6f8dc4;
+  --color-accent-500: #3f62a8;
+  --color-accent-600: #34528f;
+  --color-accent-700: #2a4375;
+  --color-accent-800: #21355c;
+  --color-accent-900: #182743;
 
   --color-tag: #ffd02e;
-  --color-ink: #0d1238;
-  --color-photo: #eef1fb;
+  --color-ink: #162033;
+  --color-photo: #f0f3f8;
 }
 
 /* ===== Tokens de thème (clair par défaut) ===== */
@@ -27,14 +27,14 @@
 [data-theme="light"] {
   --app-bg: #ffffff;
   --app-surface: #ffffff;
-  --app-surface-2: #f1f3fb;
-  --app-border: #dfe3f3;
-  --app-border-strong: #c3c9e4;
-  --app-text: #0d1238;
-  --app-text-soft: #363c66;
-  --app-muted: #515883;
-  --app-faint: #636a93;
-  --app-link: #1a28c4;
+  --app-surface-2: #f2f4f8;
+  --app-border: #e0e5ed;
+  --app-border-strong: #c5cddb;
+  --app-text: #162033;
+  --app-text-soft: #3b475c;
+  --app-muted: #556178;
+  --app-faint: #646f85;
+  --app-link: #34528f;
   --app-ok: #0b7a43;
   --app-danger: #c62828;
   --app-card-shadow: none;
@@ -42,16 +42,16 @@
 }
 
 [data-theme="dark"] {
-  --app-bg: #0b0f2b;
-  --app-surface: #131940;
-  --app-surface-2: #1b2250;
-  --app-border: #2a3268;
-  --app-border-strong: #414b8c;
+  --app-bg: #111827;
+  --app-surface: #1a2335;
+  --app-surface-2: #222d42;
+  --app-border: #303c54;
+  --app-border-strong: #4a5874;
   --app-text: #ffffff;
-  --app-text-soft: #d5daf5;
-  --app-muted: #b0b8e0;
-  --app-faint: #98a1d0;
-  --app-link: #a9b6ff;
+  --app-text-soft: #d8deea;
+  --app-muted: #b3bdd0;
+  --app-faint: #98a4bb;
+  --app-link: #a9c1ec;
   --app-ok: #6fdc9f;
   --app-danger: #ff9a94;
   --app-card-shadow: none;
