@@ -1,118 +1,75 @@
 import { Link } from "react-router-dom";
-import { Facebook, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import {
   SHOP_WHATSAPP_DISPLAY,
   SHOP_WHATSAPP_TEL,
   waContactUrl,
 } from "../../utils/whatsapp";
 
+const linkCls = "inline-block py-1.5 text-white/75 hover:text-white";
+
+/** Pied de page toujours bleu nuit : couleurs fixes, indépendantes du thème. */
 export default function Footer() {
   return (
-    <footer className="bg-[#05060a] text-muted border-t border-app">
-      <div className="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-10">
-        {/* Marque */}
-        <div className="md:col-span-2">
-          <div className="flex items-center gap-2.5 font-extrabold tracking-wide text-xl text-app">
-            <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg" />
-            GAYE<span className="text-accent-500">TECH</span>&nbsp;STORE
-          </div>
-          <p className="mt-3 text-sm text-faint max-w-sm">
-            Votre boutique tech de confiance au Sénégal. Ordinateurs,
-            smartphones, gaming et accessoires — livrés rapidement, payés à la
-            réception.
+    <footer className="bg-accent-900 text-white">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[2fr_1fr_1fr] md:px-8">
+        <div>
+          <p className="type-title text-2xl">GayeTech Store</p>
+          <p className="mt-3 max-w-sm text-white/75">
+            Matériel informatique, smartphones, gaming et accessoires à Dakar.
+            Paiement à la livraison, en espèces ou par mobile money.
           </p>
-          <div className="mt-4 flex gap-3">
-            <a
-              href="#"
-              aria-label="Facebook"
-              className="h-9 w-9 rounded-lg bg-card-2 grid place-items-center hover:bg-accent-500 hover-text-app transition"
-            >
-              <Facebook size={16} />
-            </a>
-            <a
-              href="#"
-              aria-label="Instagram"
-              className="h-9 w-9 rounded-lg bg-card-2 grid place-items-center hover:bg-accent-500 hover-text-app transition"
-            >
-              <Instagram size={16} />
-            </a>
-          </div>
         </div>
 
-        {/* Liens */}
-        <div>
-          <div className="font-bold text-app">Boutique</div>
-          <ul className="mt-3 space-y-2 text-sm">
+        <nav aria-label="Pied de page">
+          <p className="font-semibold">Boutique</p>
+          <ul className="mt-2 text-sm">
             <li>
-              <Link to="/shop" className="hover:text-accent-400 transition">
+              <Link to="/shop" className={linkCls}>
                 Tous les produits
               </Link>
             </li>
             <li>
-              <Link to="/cart" className="hover:text-accent-400 transition">
+              <Link to="/cart" className={linkCls}>
                 Mon panier
               </Link>
             </li>
             <li>
-              <Link to="/checkout" className="hover:text-accent-400 transition">
-                Commander
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/suivre-commande"
-                className="hover:text-accent-400 transition"
-              >
+              <Link to="/suivre-commande" className={linkCls}>
                 Suivre ma commande
               </Link>
             </li>
           </ul>
-        </div>
+        </nav>
 
-        {/* Contact */}
         <div>
-          <div className="font-bold text-app">Contact</div>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li className="flex items-center gap-2">
-              <MapPin size={14} className="text-accent-400" />
-              Dakar, Sénégal
-            </li>
-            <li className="flex items-center gap-2">
-              <Phone size={14} className="text-accent-400" />
-              <a href={`tel:${SHOP_WHATSAPP_TEL}`} className="hover:text-accent-400">
+          <p className="font-semibold">Contact</p>
+          <ul className="mt-2 text-sm">
+            <li>
+              <a href={`tel:${SHOP_WHATSAPP_TEL}`} className={linkCls}>
                 {SHOP_WHATSAPP_DISPLAY}
               </a>
             </li>
-            <li className="flex items-center gap-2">
-              <MessageCircle size={14} className="text-[#25D366]" />
+            <li>
               <a
                 href={waContactUrl()}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[#25D366] transition"
+                className={linkCls}
               >
-                Discuter sur WhatsApp
+                Écrire sur WhatsApp
               </a>
             </li>
-            <li className="flex items-center gap-2">
-              <Mail size={14} className="text-accent-400" />
-              <a
-                href="mailto:contact@gayetechstore.sn"
-                className="hover:text-accent-400"
-              >
+            <li>
+              <a href="mailto:contact@gayetechstore.sn" className={linkCls}>
                 contact@gayetechstore.sn
               </a>
             </li>
           </ul>
         </div>
       </div>
-
-      <div className="border-t border-app">
-        <div className="max-w-6xl mx-auto px-4 py-4 text-xs text-gray-600 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
-          <div>© {new Date().getFullYear()} GayeTech Store — Tous droits réservés</div>
-          <div>Paiement à la livraison · Cash & Mobile Money</div>
-        </div>
-      </div>
+      <p className="mx-auto max-w-7xl px-4 pb-8 text-sm text-white/60 md:px-8">
+        © {new Date().getFullYear()} GayeTech Store, Dakar, Sénégal
+      </p>
     </footer>
   );
 }

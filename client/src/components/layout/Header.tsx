@@ -1,10 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Moon, Phone, Search, ShoppingCart, Sun } from "lucide-react";
+import { Moon, Search, ShoppingCart, Sun } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useTheme } from "../../context/ThemeContext";
-import { SHOP_WHATSAPP_DISPLAY, SHOP_WHATSAPP_TEL } from "../../utils/whatsapp";
 
 export default function Header() {
   const { count } = useCart();
@@ -13,8 +12,10 @@ export default function Header() {
   const [search, setSearch] = useState("");
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `transition ${
-      isActive ? "text-accent-600 font-semibold" : "hover-text-app"
+    `border-b-2 py-1 ${
+      isActive
+        ? "border-accent-500 text-app"
+        : "border-transparent text-muted hover-text-app"
     }`;
 
   const submitSearch = (e: FormEvent) => {
@@ -23,86 +24,69 @@ export default function Header() {
     navigate(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
   };
 
+  const themeLabel =
+    theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre";
+
   return (
-    <header className="sticky top-0 z-40 backdrop-blur bg-[color-mix(in_srgb,var(--app-bg)_85%,transparent)]">
-      {/* Bandeau promo */}
-      <div className="bg-accent-600 text-white text-xs">
-        <div className="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
-          <a
-            href={`tel:${SHOP_WHATSAPP_TEL}`}
-            className="hidden sm:inline-flex items-center gap-1.5 hover:text-white/80 transition"
-          >
-            <Phone size={12} /> {SHOP_WHATSAPP_DISPLAY}
-          </a>
-          <span className="mx-auto sm:mx-0">
-            Livraison 24h à Dakar · Paiement à la livraison
-          </span>
-          <Link to="/shop" className="hidden sm:inline hover:text-white/80 transition">
-            Voir la boutique →
-          </Link>
-        </div>
-      </div>
+    <header className="z-40 border-b border-app bg-app lg:sticky lg:top-0">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 md:px-8 lg:flex-nowrap lg:py-4">
+        <Link
+          to="/"
+          className="type-title flex shrink-0 items-center gap-2.5 text-lg"
+        >
+          <img src="/favicon.svg" alt="" className="h-9 w-9" />
+          GayeTech Store
+        </Link>
 
-      <div className="border-b border-app">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-6">
+        <nav
+          aria-label="Navigation principale"
+          className="hidden shrink-0 items-center gap-6 text-sm font-semibold lg:flex"
+        >
+          <NavLink to="/shop" className={navCls}>
+            Boutique
+          </NavLink>
+          <NavLink to="/suivre-commande" className={navCls}>
+            Suivre ma commande
+          </NavLink>
+        </nav>
+
+        <form
+          onSubmit={submitSearch}
+          role="search"
+          className="relative order-last w-full lg:order-none lg:w-auto lg:flex-1"
+        >
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+          />
+          {/* 16 px minimum : en dessous, iOS zoome sur le champ */}
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Rechercher un produit"
+            placeholder="Rechercher un produit"
+            className="h-11 w-full rounded-xl bg-card-2 pl-11 pr-3 text-base text-app placeholder:text-[var(--app-muted)]"
+          />
+        </form>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+          <button
+            onClick={toggle}
+            aria-label={themeLabel}
+            title={themeLabel}
+            className="grid h-11 w-11 place-items-center rounded-xl hover-card-2"
+          >
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+
           <Link
-            to="/"
-            className="flex items-center gap-2.5 font-extrabold tracking-wide text-lg text-app shrink-0"
+            to="/cart"
+            className="hidden h-11 items-center gap-2 rounded-xl bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-700 lg:inline-flex"
           >
-            <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg" />
-            GAYE<span className="text-accent-600">TECH</span>&nbsp;STORE
+            <ShoppingCart size={18} />
+            Panier{count > 0 && ` (${count})`}
           </Link>
-
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-muted shrink-0">
-            <NavLink to="/" end className={navCls}>
-              Accueil
-            </NavLink>
-            <NavLink to="/shop" className={navCls}>
-              Boutique
-            </NavLink>
-          </nav>
-
-          <form onSubmit={submitSearch} className="flex-1 hidden md:block">
-            <div className="relative max-w-md">
-              <Search
-                size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint"
-              />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un produit..."
-                className="w-full rounded-xl border border-app bg-card-2 pl-9 pr-3 py-2 text-sm text-app placeholder-gray-500 outline-none focus:ring-2 focus:ring-accent-500/40 transition"
-              />
-            </div>
-          </form>
-
-          <div className="flex items-center gap-3 ml-auto shrink-0">
-            {/* Bascule clair / sombre */}
-            <button
-              onClick={toggle}
-              aria-label={
-                theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre"
-              }
-              title={theme === "dark" ? "Thème clair" : "Thème sombre"}
-              className="px-3 py-2 rounded-xl border border-app-strong bg-card-2 hover:text-accent-600 text-app text-sm inline-flex items-center transition"
-            >
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-
-            <Link
-              to="/cart"
-              aria-label="Panier"
-              className="relative px-3 py-2 rounded-xl border border-app-strong bg-card-2 hover:text-accent-600 text-app text-sm inline-flex items-center gap-2 transition"
-            >
-              <ShoppingCart size={16} />
-              {count > 0 && (
-                <span className="absolute -top-2 -right-2 inline-flex items-center justify-center text-xs w-5 h-5 rounded-full bg-accent-500 text-white font-bold">
-                  {count}
-                </span>
-              )}
-            </Link>
-          </div>
         </div>
       </div>
     </header>

@@ -20,13 +20,8 @@ import { waveQrUrl } from "../utils/wave";
 import { SHOP_WHATSAPP_DISPLAY } from "../utils/whatsapp";
 import { isValidSenegalPhone, phoneErrorMessage } from "../utils/phone";
 import { saveRecentOrder } from "../utils/orderHistory";
+import { SHIPPING_FEES } from "../utils/shipping";
 import { inputBaseClass } from "../components/ui/Input";
-
-const SHIPPING_FEES: Record<ShippingMode, number> = {
-  STANDARD: 1500,
-  EXPRESS: 3000,
-  PICKUP: 0,
-};
 
 const STEPS = ["Réception", "Coordonnées", "Paiement"] as const;
 

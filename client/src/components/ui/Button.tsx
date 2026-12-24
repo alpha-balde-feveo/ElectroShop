@@ -18,7 +18,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent-500 text-white hover:bg-accent-600 shadow-lg shadow-accent-500/20",
+    "bg-accent-500 text-white hover:bg-accent-600",
   secondary: "bg-card-2 text-app border border-app-strong hover-card-2",
   outline:
     "bg-transparent text-app border border-app-strong hover:border-accent-500/50 hover:text-accent-600",

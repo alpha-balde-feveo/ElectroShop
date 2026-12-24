@@ -1,47 +1,66 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
-/* ===== Accent de marque : vert forêt ===== */
+/* ===== Identité : bleu + étiquette de prix jaune =====
+   Règle : le jaune (--color-tag) est réservé aux prix. Tout le reste est bleu, encre ou blanc. */
 @theme {
-  --color-accent-50: #f1f7f0;
-  --color-accent-100: #dcebd8;
-  --color-accent-200: #b7d7ae;
-  --color-accent-300: #8bbd7d;
-  --color-accent-400: #52975f;
-  --color-accent-500: #2d6a4f;
-  --color-accent-600: #1f5540;
-  --color-accent-700: #163d2e;
-  --color-accent-800: #102a20;
-  --color-accent-900: #0b1d16;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-accent-50: #eef1ff;
+  --color-accent-100: #dde3ff;
+  --color-accent-200: #b9c4ff;
+  --color-accent-300: #93a2ff;
+  --color-accent-400: #6577ff;
+  --color-accent-500: #2334e0;
+  --color-accent-600: #1a28c4;
+  --color-accent-700: #141f9a;
+  --color-accent-800: #10186f;
+  --color-accent-900: #0b104a;
+
+  --color-tag: #ffd02e;
+  --color-ink: #0d1238;
+  --color-photo: #eef1fb;
 }
 
 /* ===== Tokens de thème (clair par défaut) ===== */
 :root,
 [data-theme="light"] {
-  --app-bg: #faf6ec;
+  --app-bg: #ffffff;
   --app-surface: #ffffff;
-  --app-surface-2: #f1ece0;
-  --app-border: #e6ddc8;
-  --app-border-strong: #d8cbae;
-  --app-text: #1f231b;
-  --app-text-soft: #4b5142;
-  --app-muted: #6b7161;
-  --app-faint: #9a9d8c;
-  --app-card-shadow: 0 1px 3px rgba(31, 35, 27, 0.08);
+  --app-surface-2: #f1f3fb;
+  --app-border: #dfe3f3;
+  --app-border-strong: #c3c9e4;
+  --app-text: #0d1238;
+  --app-text-soft: #363c66;
+  --app-muted: #515883;
+  --app-faint: #636a93;
+  --app-link: #1a28c4;
+  --app-ok: #0b7a43;
+  --app-danger: #c62828;
+  --app-card-shadow: none;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --app-bg: #0a0d0a;
-  --app-surface: rgba(255, 255, 255, 0.04);
-  --app-surface-2: rgba(255, 255, 255, 0.08);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
+  --app-bg: #0b0f2b;
+  --app-surface: #131940;
+  --app-surface-2: #1b2250;
+  --app-border: #2a3268;
+  --app-border-strong: #414b8c;
   --app-text: #ffffff;
-  --app-text-soft: #d1d5db;
-  --app-muted: #9ca3af;
-  --app-faint: #6b7280;
+  --app-text-soft: #d5daf5;
+  --app-muted: #b0b8e0;
+  --app-faint: #98a1d0;
+  --app-link: #a9b6ff;
+  --app-ok: #6fdc9f;
+  --app-danger: #ff9a94;
   --app-card-shadow: none;
   color-scheme: dark;
+}
+
+/* L'accent foncé n'est pas lisible en texte sur fond sombre */
+[data-theme="dark"] :is(.text-accent-600, .hover\:text-accent-600:hover) {
+  color: var(--app-link);
 }
 
 /* Zone toujours sombre quel que soit le thème, réservée à l'admin (AdminLayout, AdminLogin).
@@ -104,6 +123,82 @@
 option {
   background-color: var(--app-surface);
   color: var(--app-text);
+}
+
+.text-link {
+  color: var(--app-link);
+}
+.text-ok {
+  color: var(--app-ok);
+}
+.text-danger {
+  color: var(--app-danger);
+}
+
+/* ===== Typographie : une famille, trois largeurs ===== */
+.type-display {
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.type-title {
+  font-stretch: 110%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.type-price {
+  font-stretch: 78%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ===== Photos produits =====
+   Les photos des vendeurs ont presque toutes un fond blanc : la fusion « multiply »
+   le fait disparaître dans la couleur du cadre. Le cadre reste clair en thème sombre. */
+.photo {
+  background-color: var(--color-photo);
+  isolation: isolate;
+}
+.photo img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* ===== Étiquette de prix ===== */
+.price-tag {
+  --notch: 0.9em;
+  display: inline-block;
+  background-color: var(--color-tag);
+  color: var(--color-ink);
+  clip-path: polygon(
+    var(--notch) 0,
+    100% 0,
+    100% 100%,
+    var(--notch) 100%,
+    0 50%
+  );
+  padding: 0.3em 0.55em 0.3em 1.3em;
+  line-height: 1.05;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-accent-400);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ===== Impression (facture PDF) ===== */

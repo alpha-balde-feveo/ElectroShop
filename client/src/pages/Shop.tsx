@@ -7,7 +7,6 @@ import type { Category, Product } from "../types";
 import ProductCard from "../components/ProductCard";
 import Card from "../components/ui/Card";
 import Select from "../components/ui/Select";
-import Input from "../components/ui/Input";
 
 type Sort = "newest" | "price_asc" | "price_desc";
 
@@ -20,13 +19,14 @@ export default function Shop() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [sort, setSort] = useState<Sort>("newest");
   const [perPage, setPerPage] = useState<number>(12);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  // La recherche vient du champ de l'en-tête, via l'URL
+  const query = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "";
 
   const setCategory = (id: string) => {
@@ -96,9 +96,8 @@ export default function Shop() {
   return (
     <div>
       <div className="mb-6">
-        <div className="text-sm text-faint">Accueil / Boutique</div>
-        <h1 className="text-3xl md:text-4xl font-extrabold mt-2">
-          Tous nos <span className="text-accent-600">produits</span>
+        <h1 className="type-title text-3xl md:text-4xl">
+          {query ? `Résultats pour « ${query} »` : "Tous nos produits"}
         </h1>
       </div>
 
@@ -149,7 +148,7 @@ export default function Shop() {
               <span className="font-semibold text-app">{products.length}</span> résultats
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="grid grid-cols-2 gap-3">
               <Select
                 value={sort}
                 onChange={(e) => {
@@ -170,13 +169,6 @@ export default function Shop() {
                 <option value={24}>Afficher : 24</option>
                 <option value={48}>Afficher : 48</option>
               </Select>
-
-              <Input
-                className="sm:w-64"
-                placeholder="Rechercher un produit..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
             </div>
           </div>
 
@@ -188,7 +180,7 @@ export default function Shop() {
           )}
 
           {!loading && !error && (
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="mt-6 grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-8 md:gap-x-6">
               {filtered.map((p) => (
                 <ProductCard key={p._id} p={p} />
               ))}
